@@ -1,0 +1,7 @@
+experiment,split,overlap_percent,top_k,questions,scored_questions,recall,precision,f1,mrr,latency_ms_mean,latency_ms_p95,index_chunks,index_signature,leaked_chunks,restricted_spans_retrieved,recall_ambiguous,recall_conflicting,recall_multi_document,recall_single_document
+E01,dev,0,5,18,11,1.0,0.3636,0.5227,0.8485,4.7,5.8999999999999915,21,size=200;overlap=0;embedding=all-MiniLM-L6-v2,0,0,1.0,1.0,1.0,1.0
+E02,dev,10,5,18,11,1.0,0.4182,0.5617,0.803,4.2,5.149999999999999,21,size=200;overlap=20;embedding=all-MiniLM-L6-v2,0,0,1.0,1.0,1.0,1.0
+E03,dev,20,5,18,11,1.0,0.4,0.5516,0.8485,4.0,5.0,22,size=200;overlap=40;embedding=all-MiniLM-L6-v2,0,0,1.0,1.0,1.0,1.0
+E04,dev,10,3,18,11,0.9697,0.6061,0.7182,0.803,3.9,4.149999999999999,21,size=200;overlap=20;embedding=all-MiniLM-L6-v2,0,0,1.0,0.8889,1.0,1.0
+E05,dev,10,10,18,11,1.0,0.2091,0.334,0.803,4.6,6.0,21,size=200;overlap=20;embedding=all-MiniLM-L6-v2,0,0,1.0,1.0,1.0,1.0
+E02,test,10,5,12,8,1.0,0.325,0.4747,1.0,4.2,5.449999999999999,21,size=200;overlap=20;embedding=all-MiniLM-L6-v2,0,0,1.0,1.0,1.0,1.0

@@ -15,8 +15,7 @@ import java.time.Duration;
 /**
  * All tunable parameters of the investigation engine, bound from {@code investigator.*}.
  * <p>
- * Chunking and retrieval values are generic starting defaults, not tuned values.
- * Overlap and final Top-K are chosen later through the retrieval evaluation.
+ * Overlap and Top-K defaults were selected by the retrieval experiments (evaluation/README.md).
  */
 @Validated
 @ConfigurationProperties(prefix = "investigator")

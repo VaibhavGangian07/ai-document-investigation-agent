@@ -335,7 +335,10 @@ src/main/java/com/northwind/investigator/
   re-retrieval.
 - **Hybrid retrieval.** Semantic vectors (all-MiniLM-L6-v2 via ONNX, in-process) plus BM25 keyword
   search, combined with Reciprocal Rank Fusion: robust to both paraphrases and exact terms (IDs,
-  numbers). Chunks of 200 tokens with overlap.
+  numbers). Chunks of 200 tokens with 10% overlap and Top-K 5, chosen by the retrieval experiments
+  in [`evaluation/`](evaluation/README.md#retrieval-experiments): full recall on the golden dataset
+  with no restricted chunks leaked. K=3 missed one side of a conflict, and K=10 halved precision
+  without improving recall.
 - **Access control before retrieval.** Restricted chunks are filtered out before ranking, so they can
   never reach the model, the response or the trace for a caller who may not read them. Grounding and
   claim validation check access again.

@@ -37,7 +37,7 @@ investigator:
         role: HR
   documents:
     location: classpath:seed-docs/*.md
-  # Generic starting values. Overlap and Top-K are selected by the retrieval evaluation.
+  # Overlap 10% and Top-K 5 were selected by the retrieval experiments (see evaluation/README.md).
   chunking:
     size-tokens: 200
     overlap-percent: 10
