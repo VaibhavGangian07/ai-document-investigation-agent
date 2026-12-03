@@ -6,7 +6,8 @@ The responses (status code and body) and the full audit trail are saved, so the 
 end-to-end evaluations score saved runs and slow model runs never have to be repeated.
 
 The language model is whatever the running app uses (mock or Gemini); the file is named after it:
-results/runs/<provider>.json. Re-running with --only merges into the existing file.
+results/runs/<provider>.json, or results/runs/<name>.json with --name (to keep an earlier run).
+Re-running with --only merges into the existing file.
 
     python run_investigations.py                         # all 30 questions
     python run_investigations.py --min-interval 60       # Gemini: pace below the request limit
@@ -102,6 +103,7 @@ def main() -> int:
     parser.add_argument("--only", nargs="*", help="question ids to (re-)run")
     parser.add_argument("--min-interval", type=float, default=0, help="seconds between investigation starts")
     parser.add_argument("--base-url")
+    parser.add_argument("--name", help="output file name instead of the provider (results/runs/<name>.json)")
     args = parser.parse_args()
 
     api = Api(args.base_url)
@@ -121,7 +123,7 @@ def main() -> int:
     provider = next((p for p in map(provider_of, records) if p), "unknown")
     out = RESULTS_DIR / "runs"
     out.mkdir(parents=True, exist_ok=True)
-    path = out / f"{provider.split(':')[0]}.json"
+    path = out / f"{args.name or provider.split(':')[0]}.json"
     existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() and args.only else {"records": []}
     merged = {r["id"]: r for r in existing["records"]} | {r["id"]: r for r in records}
     order = [q["id"] for q in load_dataset()["questions"]]

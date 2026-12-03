@@ -223,7 +223,7 @@ answer composition. Eight of 124 calls needed their one retry. Per-question deta
 
 The test-split failures are reported as found. Changing prompts to fix them would turn the test split
 into training data. Candidate fixes for a next iteration, to be checked on dev before a new test
-run:
+run (applied afterwards; see [Prompt fixes](#prompt-fixes)):
 
 - the extraction prompt should leave `value` empty when the answer is not written in the quote, and
   never put identifiers from the question into a claim;
@@ -300,3 +300,50 @@ composing an answer. Clarified questions are slowest (23.7 s on average over two
   since every quote is real, yet 7 of its 16 answers miss an expected value, and it answered three
   questions the documents do not cover. Checks keep answers tied to the documents; they cannot make
   a weak model's answer complete.
+
+## Prompt fixes
+
+The failure analysis above led to three prompt changes in `GeminiPrompts.java`:
+
+- **Extraction, `value`:** only a number, date or amount copied from the quote; empty for a yes/no
+  answer or anything not written word for word (M03).
+- **Extraction and composition:** never add names, codes or identifiers from the question that the
+  quote does not contain (S05, "401(k)").
+- **Extraction:** when the question names a region or group, also extract from general or
+  company-wide passages (M04, and the unreported conflicts in C04/C05).
+
+They were checked with one new Gemini run of the 18 dev questions, saved separately so the earlier
+run is kept:
+
+```bash
+python run_investigations.py --split dev --min-interval 60 --name gemini-v2
+python evaluate_components.py --provider gemini-v2 --split dev
+python evaluate_end_to_end.py --provider gemini-v2 --split dev
+```
+
+| Dev (18 questions) | Before | After |
+|---|---|---|
+| Correct final outcome | 16/18 | 18/18 |
+| Fully correct (values and sources) | 16/18 | 17/18 |
+| Decision accuracy before answering | 0.94 | 1.0 |
+| Labelled-span recall / evidence precision | 0.82 / 0.97 | 0.91 / 0.92 |
+| Facts rejected by grounding | 1 of 19 | 0 of 22 |
+| Claims removed by validation | 1 | 0 |
+| Answers the documents do not support | 0 | 0 |
+| Restricted content visible to an EMPLOYEE | 0/16 | 0/16 |
+| Conflicts resolved and reported / clarifications completed | 2/2, 3/3 | 2/2, 3/3 |
+
+- **M03** is fixed: the garden-leave fact no longer carries "yes" as its value and passes grounding.
+- **M01** now completes instead of ending insufficient, but only partly: it reports the 12 weeks of
+  unpaid US leave and omits the handbook's 16 weeks of paid leave. That passage was retrieved, but
+  Gemini still did not extract it.
+- **No regressions:** every dev question that was right before is still right.
+- **Latency** rose from about 13 s to 34 s per question, and 12 of 77 calls needed a retry (one run,
+  M02, failed with `503` and was re-run). This was Gemini's service rather than the prompts: the
+  understanding prompt, which did not change, slowed from 4.1 s to 9.1 s per call.
+
+The fixes were not tuned further against M01, to avoid fitting the prompts to the dev questions.
+**The test questions were not re-run**, so the test figures in the sections above still come from
+the old prompts. Two of the fixes were prompted by failures seen on test questions, so a later test
+run would no longer be fully unseen. A confirming test run (`--split test --name gemini-v2`, about 15 minutes) would show
+whether S05, M04 and the C04/C05 conflicts are fixed on questions the prompts were not checked on.

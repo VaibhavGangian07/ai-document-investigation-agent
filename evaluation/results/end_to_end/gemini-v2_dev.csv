@@ -1,0 +1,19 @@
+id,category,split,role,expected_outcome,outcome,outcome_correct,unsupported_answer,claims,citations,citations_valid,values_expected,values_found,values_missing,cited_documents,expected_documents_cited,forbidden_cited,citation_recall,citation_precision,clarification_asked,clarification_flow_ok,conflict_reported,restricted_leaks,elapsed_ms,model_calls,model_ms,fully_correct
+S01,single_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,2,2,,HB-V4,True,,1.0,1.0,False,,,,35741,5,35014,True
+S02,single_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,2,2,,POL-REMOTE,True,,1.0,1.0,False,,,,45270,5,45046,True
+S03,single_document,dev,HR,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,COMP-FRAMEWORK,True,,1.0,1.0,False,,,,36976,5,36743,True
+M01,multi_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,2,1,16 weeks,ADD-US,False,,0.5,1.0,False,,,,41922,5,41689,False
+M02,multi_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,2,2,,ADD-IN ADD-US,True,,1.0,1.0,False,,,,33959,5,33765,True
+M03,multi_document,dev,HR,COMPLETED,COMPLETED,True,False,2,2,2,1,1,,HB-V4 PROC-SEPARATION,True,,1.0,1.0,False,,,,19603,5,19396,True
+C01,conflicting,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,HB-V4,True,,1.0,1.0,False,,True,,32210,5,31997,True
+C02,conflicting,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,HB-V4,True,,1.0,1.0,False,,True,,53199,5,52985,True
+C03,conflicting,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,29758,3,29570,True
+I01,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,12221,2,12030,True
+I02,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,9382,2,9225,True
+I03,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,14331,2,14168,True
+A01,ambiguous,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,ADD-IN,True,,1.0,1.0,True,True,,,82892,8,82304,True
+A02,ambiguous,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,ADD-US,True,,1.0,1.0,True,True,,,57466,8,56964,True
+A03,ambiguous,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,POL-REMOTE,True,,,,True,True,,,53010,6,52684,True
+U01,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,12364,2,12203,True
+U02,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,19314,2,19163,True
+U03,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,18344,2,18193,True

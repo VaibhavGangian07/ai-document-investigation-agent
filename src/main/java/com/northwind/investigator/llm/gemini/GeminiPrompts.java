@@ -47,8 +47,10 @@ final class GeminiPrompts {
             For every relevant fact return:
             - requiredItemId: the item it answers.
             - claim: the fact as one plain sentence, faithful to the passage, keeping its conditions and \
-            exceptions. Every number in the claim must appear in the quote.
-            - value: the key number, date, amount or yes/no answer exactly as written in the quote, or empty.
+            exceptions. Every number in the claim must appear in the quote. Do not add names, codes or other \
+            identifiers from the question that the quote does not contain.
+            - value: the key number, date or amount, copied exactly from the quote. Leave it empty when the \
+            answer is yes or no, or is not written word for word in the quote.
             - quote: a contiguous span copied exactly from ONE passage, usually one complete sentence. Do not \
             correct, shorten, paraphrase or join separate pieces of text, and do not add ellipses.
             - chunkId: the chunkId of the passage the quote comes from.
@@ -56,8 +58,10 @@ final class GeminiPrompts {
             the passages give different values for different regions, groups or periods, return a separate \
             fact for each, each with its own quote.
             Extract from every passage that addresses an item, including passages that disagree with each \
-            other, older versions, regional or group-specific variants, and exceptions. Do not decide which \
-            source is right; that happens later. Return no fact for an item no passage addresses.""";
+            other, older versions, regional or group-specific variants, and exceptions. When the question \
+            names a region or group, also extract from general or company-wide passages that address the \
+            item, not only from passages for that region or group. Do not decide which source is right; \
+            that happens later. Return no fact for an item no passage addresses.""";
 
     static final String COMPARISON = """
             Task: compare the verified evidence for each required information item and assess it. Each \
@@ -100,7 +104,8 @@ final class GeminiPrompts {
             Task: write the answer to the question as separate claims, using only the evidence provided.
             - claims: one claim per statement, ids C1, C2, ... Each claim has the requiredItemId it answers, \
             text (one plain sentence stating what its quote says, keeping conditions and exceptions, adding \
-            nothing; every number in the text must appear in the quote) and citations.
+            nothing; every number in the text must appear in the quote, and names, codes or identifiers from \
+            the question only if the quote contains them) and citations.
             - A citation is {chunkId, quote}: copy the quote exactly from the "quote" of one of the item's \
             supporting evidence items, with that evidence item's chunkId. Cite only evidence listed in the \
             item's supportingEvidenceIds; never cite evidence that lost a conflict.

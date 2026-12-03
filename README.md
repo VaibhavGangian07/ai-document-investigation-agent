@@ -384,8 +384,10 @@ src/main/java/com/northwind/investigator/
   Gemini's decision before answering was right for 27 of 30 questions. In the
   [end-to-end evaluation](evaluation/README.md#end-to-end-evaluation), 26 of 30 final responses were
   right, and every answer given had the expected values and citations. All errors were answerable
-  questions marked insufficient; it never answered where it should not. Only one real provider
-  (Gemini) is implemented.
+  questions marked insufficient; it never answered where it should not. After
+  [prompt fixes](evaluation/README.md#prompt-fixes), all 18 dev questions had the right outcome
+  (16 before), though one answer still omits a passage; the test questions were not re-run with the
+  new prompts. Only one real provider (Gemini) is implemented.
 - **Rate limits.** Free-tier Gemini quotas are low. Under load the gateway's limit or Gemini's own
   `429`/`503` responses surface as `503 AI_UNAVAILABLE` after one retry.
 - **Paused investigations never expire.** An investigation waiting for clarification keeps its
