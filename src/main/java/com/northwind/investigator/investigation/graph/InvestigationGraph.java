@@ -33,7 +33,8 @@ import static org.bsc.langgraph4j.action.AsyncNodeActionWithConfig.node_async;
  * The investigation workflow as a LangGraph4j graph, compiled once.
  * <pre>
  * START → safety_screen → understand_query → retrieve → screen_content → extract_evidence
- *       → ground_evidence → compare_evidence → assess_sufficiency → compose_answer → decide → END
+ *       → ground_evidence → compare_evidence → assess_sufficiency → compose_answer
+ *       → validate_claims (⑪a) → validate_semantics (⑪b) → decide (⑫) → END
  * branches: unsafe → END · ambiguous / condition-dependent → request_clarification ⏸
  *           → apply_clarification → safety_screen · nothing usable / insufficient / limit → decide
  * </pre>
@@ -52,6 +53,8 @@ public class InvestigationGraph {
     public static final String COMPARE_EVIDENCE = "compare_evidence";
     public static final String ASSESS_SUFFICIENCY = "assess_sufficiency";
     public static final String COMPOSE_ANSWER = "compose_answer";
+    public static final String VALIDATE_CLAIMS = "validate_claims";
+    public static final String VALIDATE_SEMANTICS = "validate_semantics";
     public static final String REQUEST_CLARIFICATION = "request_clarification";
     public static final String APPLY_CLARIFICATION = "apply_clarification";
     public static final String DECIDE_NODE = "decide";
@@ -76,6 +79,8 @@ public class InvestigationGraph {
         add(g, meters, COMPARE_EVIDENCE, nodes::compareEvidence);
         add(g, meters, ASSESS_SUFFICIENCY, nodes::assessSufficiency);
         add(g, meters, COMPOSE_ANSWER, nodes::composeAnswer);
+        add(g, meters, VALIDATE_CLAIMS, nodes::validateClaims);
+        add(g, meters, VALIDATE_SEMANTICS, nodes::validateSemantics);
         add(g, meters, REQUEST_CLARIFICATION, nodes::requestClarification);
         add(g, meters, APPLY_CLARIFICATION, nodes::applyClarification);
         add(g, meters, DECIDE_NODE, nodes::decide);
@@ -91,7 +96,10 @@ public class InvestigationGraph {
         g.addEdge(COMPARE_EVIDENCE, ASSESS_SUFFICIENCY);
         route(g, ASSESS_SUFFICIENCY, Map.of(CONTINUE, COMPOSE_ANSWER, CLARIFY, REQUEST_CLARIFICATION,
                 CLARIFICATION_LIMIT, DECIDE_NODE, DECIDE, DECIDE_NODE));
-        g.addEdge(COMPOSE_ANSWER, DECIDE_NODE);
+        // No answer reaches the decision without both validation stages.
+        g.addEdge(COMPOSE_ANSWER, VALIDATE_CLAIMS);
+        g.addEdge(VALIDATE_CLAIMS, VALIDATE_SEMANTICS);
+        g.addEdge(VALIDATE_SEMANTICS, DECIDE_NODE);
         g.addEdge(REQUEST_CLARIFICATION, APPLY_CLARIFICATION);
         g.addEdge(APPLY_CLARIFICATION, SAFETY_SCREEN);
         g.addEdge(DECIDE_NODE, END);

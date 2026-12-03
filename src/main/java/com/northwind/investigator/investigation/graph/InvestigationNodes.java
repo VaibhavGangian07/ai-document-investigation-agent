@@ -7,26 +7,34 @@ import com.northwind.investigator.investigation.ReportAssembler;
 import com.northwind.investigator.investigation.RetrievalUnavailableException;
 import com.northwind.investigator.investigation.graph.InvestigationState.PendingClarification;
 import com.northwind.investigator.investigation.graph.InvestigationState.Refusal;
+import com.northwind.investigator.investigation.InvestigationReport.AnswerClaim;
+import com.northwind.investigator.investigation.InvestigationReport.RejectedClaim;
+import com.northwind.investigator.investigation.stage.ClaimValidator;
+import com.northwind.investigator.investigation.stage.ClaimValidator.ValidCitation;
+import com.northwind.investigator.investigation.stage.ClaimValidator.ValidatedClaim;
 import com.northwind.investigator.investigation.stage.ComparisonVerifier;
 import com.northwind.investigator.investigation.stage.ContentSafetyScreen;
 import com.northwind.investigator.investigation.stage.EvidenceGrounding;
+import com.northwind.investigator.investigation.stage.FinalDecision;
 import com.northwind.investigator.investigation.stage.GroundedEvidence;
 import com.northwind.investigator.investigation.stage.ItemState;
 import com.northwind.investigator.investigation.stage.RequestSafetyScreen;
 import com.northwind.investigator.investigation.stage.ScreenedPassage;
 import com.northwind.investigator.investigation.stage.SufficiencyAssessor;
+import com.northwind.investigator.investigation.stage.VerdictVerifier;
+import com.northwind.investigator.investigation.stage.VerdictVerifier.FinalVerdict;
 import com.northwind.investigator.investigation.trace.InvestigationTrace;
 import com.northwind.investigator.investigation.trace.Stage;
 import com.northwind.investigator.investigation.trace.TraceStatus;
 import com.northwind.investigator.llm.LlmCallResult;
 import com.northwind.investigator.llm.LlmGateway;
+import com.northwind.investigator.llm.contract.ClaimValidation;
 import com.northwind.investigator.llm.contract.Comparison;
 import com.northwind.investigator.llm.contract.Composition;
 import com.northwind.investigator.llm.contract.Extraction;
 import com.northwind.investigator.llm.contract.Understanding;
 import com.northwind.investigator.llm.contract.Understanding.RequiredInformation;
 import com.northwind.investigator.retrieval.RetrievalResult;
-import com.northwind.investigator.retrieval.RetrievalResult.RetrievedChunk;
 import com.northwind.investigator.retrieval.Retriever;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.state.AgentState;
@@ -64,6 +72,9 @@ public class InvestigationNodes {
     private final EvidenceGrounding grounding;
     private final ComparisonVerifier comparisonVerifier;
     private final SufficiencyAssessor sufficiency;
+    private final ClaimValidator claimValidator;
+    private final VerdictVerifier verdictVerifier;
+    private final FinalDecision finalDecision;
     private final LlmGateway llm;
     private final Retriever retriever;
     private final int topK;
@@ -71,13 +82,17 @@ public class InvestigationNodes {
 
     public InvestigationNodes(RequestSafetyScreen requestSafety, ContentSafetyScreen contentSafety,
                               EvidenceGrounding grounding, ComparisonVerifier comparisonVerifier,
-                              SufficiencyAssessor sufficiency, LlmGateway llm, Retriever retriever,
-                              InvestigatorProperties properties) {
+                              SufficiencyAssessor sufficiency, ClaimValidator claimValidator,
+                              VerdictVerifier verdictVerifier, FinalDecision finalDecision, LlmGateway llm,
+                              Retriever retriever, InvestigatorProperties properties) {
         this.requestSafety = requestSafety;
         this.contentSafety = contentSafety;
         this.grounding = grounding;
         this.comparisonVerifier = comparisonVerifier;
         this.sufficiency = sufficiency;
+        this.claimValidator = claimValidator;
+        this.verdictVerifier = verdictVerifier;
+        this.finalDecision = finalDecision;
         this.llm = llm;
         this.retriever = retriever;
         this.topK = properties.retrieval().topK();
@@ -291,8 +306,65 @@ public class InvestigationNodes {
         Composition.Result answer = call.value();
         trace.end(TraceStatus.PASSED, answer.claims().size() + " claim(s) composed",
                 details("claims", answer.claims(), "conflictNotes", answer.conflictNotes(), "gaps", answer.gaps(),
-                        "nextAction", answer.nextAction(), "llm", llmCall(call)));
+                        "nextAction", answer.nextAction(), "llm", llmCall(call), "next", "validate_claims"));
         return Map.of(COMPOSITION, answer);
+    }
+
+    // ⑪a -----------------------------------------------------------------------------------------
+
+    Map<String, Object> validateClaims(InvestigationState state, RunnableConfig config) {
+        RunContext run = RunContext.of(config);
+        InvestigationTrace trace = run.trace();
+        trace.begin(Stage.CLAIM_VALIDATION);
+        List<Composition.Claim> claims = state.composition()
+                .orElseThrow(() -> new IllegalStateException("No composed answer to validate")).claims();
+        ClaimValidator.Result result = claimValidator.validate(claims, state.itemStates().orElse(List.of()),
+                state.evidence(), state.passages(), wholeExclusions(state), run.caller());
+        trace.end(TraceStatus.PASSED, result.valid().size() + " of " + claims.size() + " claim(s) passed, "
+                        + result.rejected().size() + " removed, " + result.dropped().size() + " citation(s) dropped",
+                details("valid", result.valid().stream().map(c -> details("claimId", c.claimId(),
+                                "requiredItemId", c.requiredItemId(), "citations", c.citations().stream()
+                                        .map(InvestigationNodes::reference).toList())).toList(),
+                        "rejected", result.rejected().stream().map(r -> details("claimId", r.claimId(),
+                                "requiredItemId", r.requiredItemId(), "reason", r.reason(), "detail", r.detail(),
+                                "text", r.text())).toList(),
+                        "droppedCitations", result.dropped(),
+                        "next", "validate_semantics"));
+        return Map.of(CLAIM_CHECK, result);
+    }
+
+    // ⑪b -----------------------------------------------------------------------------------------
+
+    Map<String, Object> validateSemantics(InvestigationState state, RunnableConfig config) {
+        InvestigationTrace trace = RunContext.of(config).trace();
+        trace.begin(Stage.SEMANTIC_VALIDATION);
+        List<ValidatedClaim> claims = state.claimCheck()
+                .orElseThrow(() -> new IllegalStateException("Claims were not validated")).valid();
+        if (claims.isEmpty()) {
+            trace.end(TraceStatus.PASSED, "No claim left to validate; skipped", details("next", "decide"));
+            return Map.of(VERDICTS, List.of());
+        }
+        Map<String, ScreenedPassage> passages = state.passages().stream()
+                .collect(Collectors.toMap(ScreenedPassage::chunkId, Function.identity(), (a, b) -> a));
+        // The validator sees only each claim and its validated cited passages: no earlier reasoning.
+        LlmCallResult<ClaimValidation.Result> call = llm.validateClaims(new ClaimValidation.Request(claims.stream()
+                .map(c -> new ClaimValidation.ClaimToValidate(c.claimId(), c.text(), c.citations().stream()
+                        .map(ValidCitation::chunkId).distinct()
+                        .map(id -> new ClaimValidation.CitedPassage(id, passages.get(id).text())).toList()))
+                .toList()));
+        List<FinalVerdict> verdicts = verdictVerifier.verify(claims, call.value(), passages);
+        long supported = verdicts.stream().filter(FinalVerdict::supported).count();
+        long downgraded = verdicts.stream().filter(v -> v.adjustment() != null).count();
+        trace.end(TraceStatus.PASSED, supported + " of " + verdicts.size() + " claim(s) supported"
+                        + (downgraded == 0 ? "" : ", " + downgraded + " verdict(s) downgraded"),
+                details("verdicts", verdicts.stream().map(v -> details("claimId", v.claimId(),
+                                "requiredItemId", v.requiredItemId(), "modelVerdict", v.modelVerdict(),
+                                "verdict", v.verdict(), "reasonCode", v.reasonCode(), "reason", v.reason(),
+                                "evidenceSpan", v.evidenceSpan(), "adjustment", v.adjustment())).toList(),
+                        "ignoredVerdicts", call.value().verdicts().stream().map(ClaimValidation.Verdict::claimId)
+                                .filter(id -> claims.stream().noneMatch(c -> c.claimId().equals(id))).toList(),
+                        "llm", llmCall(call), "next", "decide"));
+        return Map.of(VERDICTS, verdicts);
     }
 
     // Human in the loop ---------------------------------------------------------------------------
@@ -324,15 +396,16 @@ public class InvestigationNodes {
         return reset;
     }
 
-    // ⑫ (the final validation stages ⑪ precede this node from the next milestone) ----------------
+    // ⑫ ------------------------------------------------------------------------------------------
 
     Map<String, Object> decide(InvestigationState state, RunnableConfig config) {
         InvestigationTrace trace = RunContext.of(config).trace();
         trace.begin(Stage.DECISION);
-        ReportAssembler assembler = assembler(state);
+        ReportAssembler assembler = assembler(state, state.itemStates().orElse(null));
         SufficiencyAssessor.Decision decision = state.decision().orElse(null);
         InvestigationReport report;
         String reason;
+        List<String> lostSupport = List.of();
         if (CLARIFICATION_LIMIT.equals(state.route().orElse(null))) {
             String open = state.pendingClarification().map(PendingClarification::question).orElse("");
             report = assembler.clarificationLimitReached(open.isBlank() ? List.of() : List.of(open));
@@ -340,18 +413,30 @@ public class InvestigationNodes {
         } else if (decision != null && decision.outcome() == InvestigationOutcome.INSUFFICIENT_EVIDENCE) {
             report = assembler.insufficient(decision.gaps());
             reason = String.join("; ", decision.reasons());
-        } else if (decision != null && decision.sufficient() && state.composition().isPresent()) {
-            Composition.Result answer = state.composition().get();
-            Map<String, RetrievedChunk> passages = state.passages().stream().map(ScreenedPassage::chunk)
-                    .collect(Collectors.toMap(RetrievedChunk::chunkId, Function.identity(), (a, b) -> a));
-            report = assembler.completed(ReportAssembler.claims(answer.claims(), passages), answer.nextAction());
-            reason = "Every required item is supported; " + answer.claims().size() + " claim(s)";
+        } else if (decision != null && decision.sufficient() && state.verdicts().isPresent()) {
+            ClaimValidator.Result checked = state.claimCheck().orElseThrow();
+            List<FinalVerdict> verdicts = state.verdicts().get();
+            FinalDecision.Result fin = finalDecision.decide(state.itemStates().orElse(List.of()), state.evidence(),
+                    checked.valid(), verdicts);
+            assembler = assembler(state, fin.items()).rejected(rejectedClaims(checked, verdicts));
+            lostSupport = fin.itemsLostSupport();
+            if (fin.decision().sufficient()) {
+                report = assembler.completed(fin.survivingClaims().stream().map(c -> new AnswerClaim(c.claimId(),
+                        c.requiredItemId(), c.text(), c.citations().stream().map(ValidCitation::source).toList()))
+                        .toList());
+                reason = "Every required item is supported by validated claims; "
+                        + fin.survivingClaims().size() + " claim(s)";
+            } else {
+                report = assembler.insufficient(fin.decision().gaps());
+                reason = "After final validation: " + String.join("; ", fin.decision().reasons());
+            }
         } else {
             throw new IllegalStateException("No basis for a decision (route " + state.route().orElse("none") + ")");
         }
         trace.end(TraceStatus.STOPPED, report.outcome() + ": " + reason,
                 details("outcome", report.outcome(), "resumable", report.resumable(), "reason", reason,
-                        "claims", report.answer().size(), "gaps", report.gaps(),
+                        "claims", report.answer().size(), "itemsLostSupport", lostSupport,
+                        "rejectedClaims", report.rejectedClaims().size(), "gaps", report.gaps(),
                         "evidence", report.answer().stream().flatMap(c -> c.citations().stream())
                                 .map(c -> c.chunkId() + " [" + c.startOffset() + "," + c.endOffset() + ")").toList()));
         return Map.of(REPORT, report);
@@ -380,11 +465,40 @@ public class InvestigationNodes {
     }
 
     private ReportAssembler assembler(InvestigationState state) {
+        return assembler(state, state.itemStates().orElse(null));
+    }
+
+    private ReportAssembler assembler(InvestigationState state, List<ItemState> items) {
         ReportAssembler assembler = new ReportAssembler(state.investigationId(), state.question(),
                 state.clarifications(), state.asOf(), maxRounds).excluded(state.exclusions());
-        state.itemStates().ifPresentOrElse(items -> assembler.assessed(items, state.evidence()),
-                () -> assembler.unassessed(state.requiredInformation()));
+        if (items == null) {
+            assembler.unassessed(state.requiredInformation());
+        } else {
+            assembler.assessed(items, state.evidence());
+        }
         return assembler;
+    }
+
+    /** Claims removed by ⑪a or ⑪b, for the report; contradicted ones name the contradicting source. */
+    private static List<RejectedClaim> rejectedClaims(ClaimValidator.Result checked, List<FinalVerdict> verdicts) {
+        List<RejectedClaim> rejected = new java.util.ArrayList<>();
+        checked.rejected().forEach(r -> rejected.add(new RejectedClaim(r.claimId(), r.requiredItemId(),
+                "CLAIM_VALIDATION", r.reason().name(), r.detail(), null)));
+        verdicts.stream().filter(v -> !v.supported()).forEach(v -> rejected.add(new RejectedClaim(v.claimId(),
+                v.requiredItemId(), "SEMANTIC_VALIDATION", v.verdict().name(),
+                v.adjustment() != null ? v.adjustment() : v.reason(),
+                v.source() == null ? null : v.source().source())));
+        return List.copyOf(rejected);
+    }
+
+    private static Set<String> wholeExclusions(InvestigationState state) {
+        return state.exclusions().stream().filter(ContentSafetyScreen.Exclusion::wholePassage)
+                .map(ContentSafetyScreen.Exclusion::chunkId).collect(Collectors.toSet());
+    }
+
+    private static Map<String, Object> reference(ValidCitation c) {
+        return details("chunkId", c.chunkId(), "documentId", c.source().documentId(),
+                "startOffset", c.source().startOffset(), "endOffset", c.source().endOffset());
     }
 
     private static Map<String, Object> describe(GroundedEvidence e) {

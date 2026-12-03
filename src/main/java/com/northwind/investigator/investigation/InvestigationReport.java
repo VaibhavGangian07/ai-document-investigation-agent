@@ -20,6 +20,7 @@ import java.util.List;
  * @param gaps                   required information that could not be established
  * @param clarificationQuestions what the user should specify (CLARIFICATION_REQUIRED only)
  * @param excludedSources        passages excluded by content screening
+ * @param rejectedClaims         draft statements removed by final validation, and why (their text is not shown)
  */
 public record InvestigationReport(
         String investigationId,
@@ -38,7 +39,8 @@ public record InvestigationReport(
         List<String> gaps,
         List<String> clarificationQuestions,
         String nextAction,
-        List<ExcludedSource> excludedSources) {
+        List<ExcludedSource> excludedSources,
+        List<RejectedClaim> rejectedClaims) {
 
     public record AnswerClaim(String claimId, String requiredItemId, String text, List<SourceCitation> citations) {
     }
@@ -65,5 +67,14 @@ public record InvestigationReport(
     }
 
     public record ExcludedSource(String chunkId, String documentId, String reason) {
+    }
+
+    /**
+     * @param check       CLAIM_VALIDATION (deterministic, ⑪a) or SEMANTIC_VALIDATION (⑪b)
+     * @param reason      the rejection reason or final verdict, e.g. {@code CONTRADICTED}
+     * @param source      for a contradicted claim: the cited source that contradicts it
+     */
+    public record RejectedClaim(String claimId, String requiredItemId, String check, String reason,
+                                String explanation, SourceCitation source) {
     }
 }

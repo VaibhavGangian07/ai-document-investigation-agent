@@ -20,6 +20,8 @@ public enum Stage {
     ANSWER_COMPOSITION("⑩", "compose_answer"),
     CLARIFICATION_REQUESTED("HITL", "request_clarification"),
     CLARIFICATION_APPLIED("HITL", "apply_clarification"),
+    CLAIM_VALIDATION("⑪a", "validate_claims"),
+    SEMANTIC_VALIDATION("⑪b", "validate_semantics"),
     DECISION("⑫", "decide");
 
     private final String step;

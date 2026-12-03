@@ -3,16 +3,14 @@ package com.northwind.investigator.investigation;
 import com.northwind.investigator.investigation.InvestigationReport.AnswerClaim;
 import com.northwind.investigator.investigation.InvestigationReport.ConflictSummary;
 import com.northwind.investigator.investigation.InvestigationReport.ExcludedSource;
+import com.northwind.investigator.investigation.InvestigationReport.RejectedClaim;
 import com.northwind.investigator.investigation.InvestigationReport.RequiredItem;
 import com.northwind.investigator.investigation.InvestigationReport.SourceCitation;
-import com.northwind.investigator.document.MarkdownHeadings;
 import com.northwind.investigator.investigation.stage.ContentSafetyScreen;
 import com.northwind.investigator.investigation.stage.GroundedEvidence;
 import com.northwind.investigator.investigation.stage.ItemState;
-import com.northwind.investigator.investigation.stage.QuoteLocator;
 import com.northwind.investigator.llm.contract.Comparison.Conflict;
 import com.northwind.investigator.llm.contract.Comparison.JustificationType;
-import com.northwind.investigator.llm.contract.Composition;
 import com.northwind.investigator.llm.contract.Understanding.RequiredInformation;
 import com.northwind.investigator.retrieval.RetrievalResult.RetrievedChunk;
 
@@ -36,6 +34,7 @@ public final class ReportAssembler {
     private final java.time.LocalDate asOf;
     private final int maxRounds;
     private final List<ExcludedSource> excluded = new ArrayList<>();
+    private final List<RejectedClaim> rejected = new ArrayList<>();
     private List<RequiredItem> items = List.of();
     private List<ConflictSummary> conflicts = List.of();
 
@@ -50,6 +49,12 @@ public final class ReportAssembler {
 
     public ReportAssembler excluded(List<ContentSafetyScreen.Exclusion> exclusions) {
         exclusions.forEach(x -> excluded.add(new ExcludedSource(x.chunkId(), x.documentId(), x.reason())));
+        return this;
+    }
+
+    /** Draft claims removed by final validation; disclosed without their text. */
+    public ReportAssembler rejected(List<RejectedClaim> claims) {
+        rejected.addAll(claims);
         return this;
     }
 
@@ -102,14 +107,25 @@ public final class ReportAssembler {
     public InvestigationReport insufficient(List<String> gaps) {
         return build(InvestigationOutcome.INSUFFICIENT_EVIDENCE, false,
                 "The documents available to you do not establish an answer"
-                        + (gaps.isEmpty() ? "." : ": " + String.join("; ", gaps) + "."),
+                        + (gaps.isEmpty() ? "." : ": " + String.join("; ", gaps) + ".") + disclosure(),
                 List.of(), gaps, List.of(),
                 "The documents available to you do not establish this. Ask the owner of the relevant documents.");
     }
 
-    public InvestigationReport completed(List<AnswerClaim> claims, String nextAction) {
-        String conclusion = claims.stream().map(AnswerClaim::text).collect(Collectors.joining(" "));
-        return build(InvestigationOutcome.COMPLETED, false, conclusion, claims, List.of(), List.of(), nextAction);
+    /** The answer, built only from claims that passed final validation; the conclusion is their text. */
+    public InvestigationReport completed(List<AnswerClaim> claims) {
+        String conclusion = claims.stream().map(AnswerClaim::text).collect(Collectors.joining(" ")) + disclosure();
+        return build(InvestigationOutcome.COMPLETED, false, conclusion, claims, List.of(), List.of(),
+                rejected.isEmpty() ? "No further action is needed. The cited sections give the details."
+                        : "Some draft statements failed validation and were left out (see rejectedClaims);"
+                        + " check the cited sections before relying on related details.");
+    }
+
+    /** States that a draft statement was rejected because its own cited source contradicts it. */
+    private String disclosure() {
+        long contradicted = rejected.stream().filter(r -> "CONTRADICTED".equals(r.reason())).count();
+        return contradicted == 0 ? "" : " Note: " + contradicted + " draft statement(s) were rejected because the"
+                + " cited source contradicts them.";
     }
 
     private InvestigationReport build(InvestigationOutcome outcome, boolean resumable, String conclusion,
@@ -117,26 +133,7 @@ public final class ReportAssembler {
                                       String nextAction) {
         return new InvestigationReport(investigationId, ProcessingState.FINISHED, outcome, resumable, question,
                 clarifications, clarifications.size(), maxRounds, asOf, conclusion, answer, items, conflicts, gaps,
-                questions, nextAction, List.copyOf(excluded));
-    }
-
-    /** Maps composed claims to report claims, resolving each citation against the passages. */
-    public static List<AnswerClaim> claims(List<Composition.Claim> claims, Map<String, RetrievedChunk> passages) {
-        return claims.stream().map(c -> new AnswerClaim(c.claimId(), c.requiredItemId(), c.text(),
-                c.citations().stream().map(cit -> citation(cit, passages.get(cit.chunkId()))).toList())).toList();
-    }
-
-    static SourceCitation citation(Composition.Citation citation, RetrievedChunk chunk) {
-        if (chunk == null) {
-            return new SourceCitation(citation.chunkId(), null, null, null, null, citation.quote(), null, null);
-        }
-        return QuoteLocator.find(chunk.text(), citation.quote())
-                .map(span -> new SourceCitation(chunk.chunkId(), chunk.documentId(), chunk.documentTitle(),
-                        chunk.documentVersion(), MarkdownHeadings.at(chunk.text(), span.start(), chunk.sectionHeading()),
-                        chunk.text().substring(span.start(), span.end()),
-                        chunk.startOffset() + span.start(), chunk.startOffset() + span.end()))
-                .orElseGet(() -> new SourceCitation(chunk.chunkId(), chunk.documentId(), chunk.documentTitle(),
-                        chunk.documentVersion(), null, citation.quote(), null, null));
+                questions, nextAction, List.copyOf(excluded), List.copyOf(rejected));
     }
 
     static SourceCitation citation(GroundedEvidence e) {

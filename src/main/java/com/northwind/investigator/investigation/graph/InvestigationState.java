@@ -1,11 +1,13 @@
 package com.northwind.investigator.investigation.graph;
 
 import com.northwind.investigator.investigation.InvestigationReport;
+import com.northwind.investigator.investigation.stage.ClaimValidator;
 import com.northwind.investigator.investigation.stage.ContentSafetyScreen;
 import com.northwind.investigator.investigation.stage.GroundedEvidence;
 import com.northwind.investigator.investigation.stage.ItemState;
 import com.northwind.investigator.investigation.stage.ScreenedPassage;
 import com.northwind.investigator.investigation.stage.SufficiencyAssessor;
+import com.northwind.investigator.investigation.stage.VerdictVerifier;
 import com.northwind.investigator.llm.contract.Composition;
 import com.northwind.investigator.llm.contract.Extraction;
 import com.northwind.investigator.llm.contract.Understanding;
@@ -45,13 +47,15 @@ public class InvestigationState extends AgentState {
     public static final String ITEM_STATES = "itemStates";
     public static final String DECISION = "decision";
     public static final String COMPOSITION = "composition";
+    public static final String CLAIM_CHECK = "claimCheck";
+    public static final String VERDICTS = "verdicts";
     public static final String PENDING_CLARIFICATION = "pendingClarification";
     public static final String REFUSAL = "refusal";
     public static final String REPORT = "report";
 
     /** Keys derived within one round; removed when a clarification starts a new round. */
     public static final List<String> PER_ROUND = List.of(ROUTE, UNDERSTANDING, PASSAGES, EXCLUSIONS, FACTS, EVIDENCE,
-            ITEM_STATES, DECISION, COMPOSITION, PENDING_CLARIFICATION, REPORT);
+            ITEM_STATES, DECISION, COMPOSITION, CLAIM_CHECK, VERDICTS, PENDING_CLARIFICATION, REPORT);
 
     /** A clarification the investigation is waiting for. */
     public record PendingClarification(String question, String raisedBy) {
@@ -86,6 +90,8 @@ public class InvestigationState extends AgentState {
         types.put(ITEM_STATES, t.constructCollectionType(List.class, ItemState.class));
         types.put(DECISION, t.constructType(SufficiencyAssessor.Decision.class));
         types.put(COMPOSITION, t.constructType(Composition.Result.class));
+        types.put(CLAIM_CHECK, t.constructType(ClaimValidator.Result.class));
+        types.put(VERDICTS, t.constructCollectionType(List.class, VerdictVerifier.FinalVerdict.class));
         types.put(PENDING_CLARIFICATION, t.constructType(PendingClarification.class));
         types.put(REFUSAL, t.constructType(Refusal.class));
         types.put(REPORT, t.constructType(InvestigationReport.class));
@@ -107,6 +113,8 @@ public class InvestigationState extends AgentState {
     public Optional<List<ItemState>> itemStates() { return value(ITEM_STATES); }
     public Optional<SufficiencyAssessor.Decision> decision() { return value(DECISION); }
     public Optional<Composition.Result> composition() { return value(COMPOSITION); }
+    public Optional<ClaimValidator.Result> claimCheck() { return value(CLAIM_CHECK); }
+    public Optional<List<VerdictVerifier.FinalVerdict>> verdicts() { return value(VERDICTS); }
     public Optional<PendingClarification> pendingClarification() { return value(PENDING_CLARIFICATION); }
     public Optional<Refusal> refusal() { return value(REFUSAL); }
     public Optional<InvestigationReport> report() { return value(REPORT); }
