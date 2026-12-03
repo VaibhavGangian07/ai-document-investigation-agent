@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    # Tests use an isolated in-memory database, never the file database.
+    url: jdbc:h2:mem:investigator-test;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+investigator:
+  chunking:
+    size-tokens: 200
+    overlap-percent: 10
+  retrieval:
+    vector-candidates: 20
+    keyword-candidates: 20
+    rrf-k: 60
+    top-k: 5
+  llm:
+    provider: mock
+    timeout: 5s
+    max-retries: 1
+    requests-per-minute: 1000
+  query:
+    max-length: 1000

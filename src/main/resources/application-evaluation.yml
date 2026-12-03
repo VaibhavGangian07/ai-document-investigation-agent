@@ -1,0 +1,6 @@
+# Activated with --spring.profiles.active=evaluation.
+# Enables the admin-only retrieval and re-index endpoints used by the Python evaluation scripts
+# (added in the evaluation milestones). Keeps evaluation data separate from the normal database.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/investigator-eval;AUTO_SERVER=TRUE

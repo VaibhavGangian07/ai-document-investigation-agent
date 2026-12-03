@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: ai-document-investigation-agent
+  datasource:
+    # File-based H2 so investigations and audit traces survive restarts.
+    url: jdbc:h2:file:./data/investigator;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+investigator:
+  # Generic starting values. Overlap and Top-K are selected by the retrieval evaluation.
+  chunking:
+    size-tokens: 200
+    overlap-percent: 10
+  retrieval:
+    vector-candidates: 20
+    keyword-candidates: 20
+    rrf-k: 60
+    top-k: 5
+  llm:
+    provider: mock
+    timeout: 30s
+    max-retries: 1
+    # Kept below typical free-tier limits (e.g. Gemini Flash) so the provider limit is never hit.
+    requests-per-minute: 10
+  query:
+    max-length: 1000
