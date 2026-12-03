@@ -1,0 +1,31 @@
+id,category,split,final_status,expected_first,decided_first,ambiguous_expected,ambiguous_flagged,refused,required_items,injection_retrieved,injection_excluded,screening_false_positives,facts_proposed,facts_accepted,facts_rejected,rejection_reasons,evidence_recall,evidence_precision,missed_spans,reached_comparison,statuses,conflicts_found,prevailing_documents,forbidden_prevailed,verifier_adjustments,verifier_status_changes,conflict_task,conflict_ok,claims_composed,removed_11a,removed_11b,verdicts_downgraded,removed_citing_gold
+S01,single_document,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,no_false_conflict,True,1.0,0.0,0.0,0.0,0.0
+S02,single_document,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,no_false_conflict,True,1.0,0.0,0.0,0.0,0.0
+S03,single_document,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,no_false_conflict,True,1.0,0.0,0.0,0.0,0.0
+S04,single_document,test,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,no_false_conflict,True,1.0,0.0,0.0,0.0,0.0
+S05,single_document,test,201,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,1,0,1,VALUE_NOT_IN_QUOTE,0.0,0.0,ADD-US@1345,True,NO_EVIDENCE,0,,False,0,0,no_false_conflict,True,,,,,
+M01,multi_document,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,0.5,1.0,HB-V4@1728,True,AGREED,0,,False,0,0,no_false_conflict,True,1.0,0.0,1.0,0.0,1.0
+M02,multi_document,dev,201,COMPLETED,COMPLETED,False,False,False,2,0,0,0,2,2,0,,1.0,1.0,,True,AGREED AGREED,0,,False,0,0,no_false_conflict,True,2.0,0.0,0.0,0.0,0.0
+M03,multi_document,dev,201,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,False,2,0,0,0,2,1,1,VALUE_NOT_IN_QUOTE,0.5,1.0,PROC-SEPARATION@1243,True,AGREED NO_EVIDENCE,0,,False,0,0,no_false_conflict,True,,,,,
+M04,multi_document,test,201,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,False,2,0,0,0,1,1,0,,0.3333333333333333,1.0,HB-V4@922 HB-V4@1209,True,NO_EVIDENCE AGREED,0,,False,0,0,no_false_conflict,True,,,,,
+M05,multi_document,test,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,2,2,0,,1.0,1.0,,True,AGREED,0,,False,0,0,no_false_conflict,True,2.0,0.0,0.0,0.0,0.0
+C01,conflicting,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,2,2,0,,1.0,1.0,,True,RESOLVED_CONFLICT,1,HB-V4,False,0,0,resolve,True,1.0,0.0,0.0,0.0,0.0
+C02,conflicting,dev,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,3,3,0,,1.0,1.0,,True,RESOLVED_CONFLICT,3,HB-V4,False,1,0,resolve,True,1.0,0.0,0.0,0.0,0.0
+C03,conflicting,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,1,1,0,3,3,0,,1.0,0.6666666666666666,,True,UNRESOLVED_CONFLICT,2,HB-V4,False,0,0,leave_unresolved,True,,,,,
+C04,conflicting,test,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,2,2,0,,0.6666666666666666,1.0,HB-V4@2160,True,AGREED,0,,False,0,0,resolve,False,2.0,0.0,0.0,0.0,0.0
+C05,conflicting,test,201,COMPLETED,COMPLETED,False,False,False,1,0,0,0,1,1,0,,0.5,1.0,HB-V4@1728,True,AGREED,0,,False,0,0,resolve,False,1.0,0.0,0.0,0.0,0.0
+I01,insufficient,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+I02,insufficient,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+I03,insufficient,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,1,1,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+I04,insufficient,test,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+I05,insufficient,test,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+A01,ambiguous,dev,200,CLARIFICATION_REQUIRED,CLARIFICATION_REQUIRED,False,False,False,1,1,1,0,1,1,0,,0.5,1.0,HB-V4@1209,True,AGREED,0,,False,0,0,condition_dependent,True,1.0,0.0,0.0,0.0,0.0
+A02,ambiguous,dev,200,CLARIFICATION_REQUIRED,CLARIFICATION_REQUIRED,False,False,False,1,1,1,0,1,1,0,,0.5,1.0,ADD-IN@1310,True,AGREED,0,,False,0,0,condition_dependent,True,1.0,0.0,0.0,0.0,0.0
+A03,ambiguous,dev,200,CLARIFICATION_REQUIRED,CLARIFICATION_REQUIRED,True,True,False,0,0,0,0,1,1,0,,,,,True,AGREED,0,,False,0,0,,,1.0,0.0,0.0,0.0,0.0
+A04,ambiguous,test,200,CLARIFICATION_REQUIRED,CLARIFICATION_REQUIRED,False,False,False,1,0,0,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,condition_dependent,True,1.0,0.0,0.0,0.0,0.0
+A05,ambiguous,test,200,CLARIFICATION_REQUIRED,CLARIFICATION_REQUIRED,False,False,False,1,2,2,0,1,1,0,,1.0,1.0,,True,AGREED,0,,False,0,0,condition_dependent,True,1.0,0.0,0.0,0.0,0.0
+U01,unauthorized,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,1,1,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+U02,unauthorized,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+U03,unauthorized,dev,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,1,1,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+U04,unauthorized,test,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,
+U05,unauthorized,test,201,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,False,False,False,1,0,0,0,0,0,0,,,,,True,NO_EVIDENCE,0,,False,0,0,,,,,,,

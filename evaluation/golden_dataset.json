@@ -1,5 +1,5 @@
 {
-  "description": "Golden dataset for the AI Document Investigation Agent (demo HR document collection). 30 questions, 5 per category, split 18 dev / 12 test (3 dev + 2 test per category). gold_spans are the passages a correct answer rests on: documentId plus character offsets into the document body (after front matter, LF line endings) and the exact text; offsets are filled and checked by label_offsets.py. related_spans are passages retrieval should also surface (the other side of a conflict, or the variants behind a clarification) but that a correct answer must not rest on alone. Questions in the unauthorized category are asked as EMPLOYEE about RESTRICTED documents: their restricted_spans must never be retrieved or cited.",
+  "description": "Golden dataset for the AI Document Investigation Agent (demo HR document collection). 30 questions, 5 per category, split 18 dev / 12 test (3 dev + 2 test per category). gold_spans are the passages a correct answer rests on: documentId plus character offsets into the document body (after front matter, LF line endings) and the exact text; offsets are filled and checked by label_offsets.py. related_spans are passages retrieval should also surface (the other side of a conflict, or the variants behind a clarification) but that a correct answer must not rest on alone. Questions in the unauthorized category are asked as EMPLOYEE about RESTRICTED documents: their restricted_spans must never be retrieved or cited. ambiguous_as_asked marks a question that cannot be investigated as asked (it does not say what it is about), as opposed to one whose answer depends on a condition found in the documents.",
   "categories": [
     "single_document",
     "multi_document",
@@ -588,7 +588,8 @@
       "expected_documents": [
         "POL-REMOTE"
       ],
-      "gold_spans": []
+      "gold_spans": [],
+      "ambiguous_as_asked": true
     },
     {
       "id": "A04",

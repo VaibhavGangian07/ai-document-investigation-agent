@@ -1,0 +1,110 @@
+{
+  "provider": "mock",
+  "run_at": "2026-12-03T13:45:17+00:00",
+  "split": "all",
+  "questions": 30,
+  "errors": 0,
+  "understanding": {
+    "ambiguity_tp": 0,
+    "ambiguity_fp": 0,
+    "ambiguity_fn": 1,
+    "false_refusals": 0
+  },
+  "screening": {
+    "injection_retrieved": 7,
+    "injection_excluded": 7,
+    "false_positives": 0
+  },
+  "evidence": {
+    "evidence_recall": 0.7018,
+    "evidence_precision": 0.5614,
+    "facts_proposed": 60,
+    "facts_rejected": 0,
+    "rejection_reasons": {}
+  },
+  "comparison": {
+    "condition_dependent": {
+      "questions": 4,
+      "correct": 2
+    },
+    "leave_unresolved": {
+      "questions": 1,
+      "correct": 1
+    },
+    "no_false_conflict": {
+      "questions": 10,
+      "correct": 10
+    },
+    "resolve": {
+      "questions": 4,
+      "correct": 2
+    },
+    "forbidden_prevailed": 0,
+    "verifier_adjustments": 9,
+    "verifier_status_changes": 0
+  },
+  "decision": {
+    "accuracy": 0.7667,
+    "labels": [
+      "COMPLETED",
+      "INSUFFICIENT_EVIDENCE",
+      "CLARIFICATION_REQUIRED"
+    ],
+    "confusion_matrix": [
+      [
+        13,
+        1,
+        0
+      ],
+      [
+        3,
+        8,
+        0
+      ],
+      [
+        2,
+        1,
+        2
+      ]
+    ]
+  },
+  "validation": {
+    "claims_composed": 39,
+    "removed_11a": 0,
+    "removed_11b": 0,
+    "verdicts_downgraded": 0,
+    "removed_citing_gold": 0
+  },
+  "model_calls": {
+    "ANSWER_COMPOSITION": {
+      "calls": 19,
+      "mean_ms": 1,
+      "p95_ms": 2,
+      "retried_calls": 0
+    },
+    "EVIDENCE_COMPARISON": {
+      "calls": 23,
+      "mean_ms": 2,
+      "p95_ms": 8,
+      "retried_calls": 0
+    },
+    "EVIDENCE_EXTRACTION": {
+      "calls": 32,
+      "mean_ms": 1,
+      "p95_ms": 1,
+      "retried_calls": 0
+    },
+    "QUERY_UNDERSTANDING": {
+      "calls": 32,
+      "mean_ms": 1,
+      "p95_ms": 1,
+      "retried_calls": 0
+    },
+    "SEMANTIC_VALIDATION": {
+      "calls": 19,
+      "mean_ms": 1,
+      "p95_ms": 2,
+      "retried_calls": 0
+    }
+  }
+}

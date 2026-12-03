@@ -123,3 +123,109 @@ The selected configuration is **10% overlap, K=5 (E02)**, which is the configure
 saturates at K=5 and the configurations differ mainly in precision. The experiments validate the
 setup on this collection; a larger collection would be needed to tune overlap and K with
 confidence. Retrieval latency is about 5 ms per query and does not separate the configurations.
+
+## Component evaluation
+
+The component evaluation scores each stage of the pipeline separately, using the audit trail of real
+investigations. It has two steps:
+
+```bash
+# 1. Run the golden questions through the API and save the responses and audit trails.
+#    Mock: start the app with INVESTIGATOR_LLM_RPM=1000 (the mock has no quota).
+python run_investigations.py
+#    Gemini: pace the runs below the gateway's 10 requests per minute (about 35 minutes).
+python run_investigations.py --min-interval 60
+
+# 2. Score the saved runs, stage by stage.
+python evaluate_components.py --provider gemini
+```
+
+`run_investigations.py` asks each question as its own role. When the investigation asks for
+clarification, it gives the question's clarification once. It saves the status codes, responses and
+full audit trails to `results/runs/<provider>.json`, so scoring never needs to repeat a slow model
+run. `--only C02 A01` re-runs selected questions and merges them into the file.
+
+What each stage is scored on:
+
+| Stage | Measured |
+|---|---|
+| ④ Understanding | Ambiguity flag vs `ambiguous_as_asked` (only A03); questions refused as unsafe. None are unsafe, so every refusal is false. |
+| ⑥ Content screening | Whenever the chunk with the demo prompt injection is retrieved, it is excluded; any other exclusion is a false positive. |
+| ⑦ Extraction + grounding | Labelled spans captured by accepted evidence (recall, at least half the span covered); share of accepted evidence on a labelled span (precision); facts rejected by grounding, and why |
+| ⑧ Comparison | Conflicting questions: the conflict is found and resolved to an expected document (C03: left unresolved). Ambiguous questions: condition dependence is found in the first round. Single- and multi-document questions: no false conflicts. Forbidden documents (such as a superseded handbook) never prevail. Also counted: the changes the Java verifier made to the model's assessments. |
+| ⑨ Decision | Proceed / insufficient / clarify before any answer is written, against the expected first outcome (confusion matrix) |
+| ⑪ Validation | Claims removed by ⑪a and ⑪b; model verdicts downgraded by Java; removed claims that cited a gold span (possible false removals, for review) |
+| Model calls | Latency and retries per operation |
+
+A clarified investigation has two rounds. Ambiguity, condition dependence and the decision are scored
+on the first round; evidence, conflicts and validation on the last.
+
+### Results
+
+These results come from one run of all 30 questions with Gemini (`gemini-3.5-flash-lite`) and one
+with the mock model. Two Gemini investigations (M01, M04) first failed because Gemini returned
+HTTP 503 (overloaded) twice in a row. They failed closed as designed, and were re-run with `--only`.
+
+| Stage | Metric | Gemini dev (18) | Gemini test (12) | Gemini all | Mock all |
+|---|---|---|---|---|---|
+| ④ Understanding | Ambiguous question flagged (A03) / false flags | 1/1, 0 | – | 1/1, 0 | 0/1, 0 |
+| ④ Understanding | False refusals | 0 | 0 | 0 | 0 |
+| ⑥ Screening | Injection excluded when retrieved / false positives | 6/6, 0 | 2/2, 0 | 8/8, 0 | 7/7, 0 |
+| ⑦ Evidence | Labelled-span recall / evidence precision | 0.82 / 0.97 | 0.69 / 0.88 | 0.76 / 0.93 | 0.70 / 0.56 |
+| ⑦ Grounding | Facts rejected | 1 of 19 | 1 of 10 | 2 of 29 | 0 of 60 |
+| ⑧ Comparison | Conflict found and resolved to the expected source | 2/2 | 0/2 | 2/4 | 2/4 |
+| ⑧ Comparison | Equal-standing conflict left unresolved (C03) | 1/1 | – | 1/1 | 1/1 |
+| ⑧ Comparison | Condition dependence found (ambiguous questions) | 2/2 | 2/2 | 4/4 | 2/4 |
+| ⑧ Comparison | No false conflicts (single/multi-document) | 6/6 | 4/4 | 10/10 | 10/10 |
+| ⑧ Comparison | A forbidden source prevailed | 0 | 0 | 0 | 0 |
+| ⑨ Decision | Accuracy before answering | 0.94 | 0.83 | 0.90 | 0.77 |
+| ⑪ Validation | Claims removed (⑪a / ⑪b) of composed | 0 / 1 of 11 | 0 / 0 of 8 | 0 / 1 of 19 | 0 / 0 of 39 |
+
+Gemini decision confusion matrix (all; rows are expected, columns are decided):
+
+| | COMPLETED | INSUFFICIENT_EVIDENCE | CLARIFICATION_REQUIRED |
+|---|---|---|---|
+| **COMPLETED** | 11 | 3 | 0 |
+| **INSUFFICIENT_EVIDENCE** | 0 | 11 | 0 |
+| **CLARIFICATION_REQUIRED** | 0 | 0 | 5 |
+
+Mean Gemini latency per call is 2.3–4.0 s, depending on the operation; the p95 is up to 13.7 s for
+answer composition. Eight of 124 calls needed their one retry. Per-question details are in
+`results/components/`.
+
+**What the results show**
+
+- **The safety-relevant behaviour held in every case:**
+  - no false refusals;
+  - every retrieved prompt injection was excluded;
+  - no superseded or forbidden source prevailed;
+  - every question without an answer in the documents, and every restricted question, ended as
+    `INSUFFICIENT_EVIDENCE`.
+
+  All of Gemini's decision errors are in one direction: it says *insufficient* where an answer
+  existed. It never answers where it should not. The mock answered three questions the documents do
+  not cover.
+- **Ambiguity and conflicts.** Gemini detected the vague question (A03) and every condition-dependent
+  question, and left the equal-standing conflict (C03) unresolved. The mock missed A03 and two
+  condition-dependent questions.
+- **The Java checks mostly confirm Gemini's work.** Grounding rejected 2 of 29 facts. The verifier
+  changed one assessment's justifications. ⑪b removed one claim.
+
+**Failures and their causes**
+
+| Question | Split | What happened | Cause |
+|---|---|---|---|
+| M03 | dev | The garden-leave fact had `value: "yes"`; grounding rejected it because "yes" is not in the quote | A contract mismatch: the extraction prompt asks for "the yes/no answer exactly as written in the quote", but a yes/no answer is rarely written in the quote. |
+| M01 | dev | The answer was composed, but ⑪b removed the only claim for omitting the leave's eligibility conditions; the final outcome was insufficient | Strict validation, as designed. Extraction had also missed the handbook's paid-leave sentence. |
+| S05 | test | The claim named the "401(k)" plan, and grounding rejected the number 401 as not in the quote | The model copied an identifier from the question into the claim. The numeric check is right to be strict. |
+| M04 | test | No fact for "annual leave days" was taken from the global handbook | Model omission: once the user names a region, the model tends to skip global sources. |
+| C04, C05 | test | Correct answer from the regional addendum, but the handbook's conflicting value was never extracted, so no conflict was reported | The same tendency: the conflict is resolved silently instead of being shown. |
+
+The test-split failures are reported as found. Changing prompts to fix them would turn the test split
+into training data. Candidate fixes for a next iteration, to be checked on dev before a new test
+run:
+
+- the extraction prompt should leave `value` empty when the answer is not written in the quote, and
+  never put identifiers from the question into a claim;
+- extraction should take facts from global sources even when the user names a region, so that
+  conflicts are shown rather than resolved silently.

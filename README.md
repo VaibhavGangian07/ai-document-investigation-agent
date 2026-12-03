@@ -380,8 +380,10 @@ src/main/java/com/northwind/investigator/
 - **Gemini results vary.** Even at temperature 0, the real model's judgement varies between runs and
   model versions. For example, it may ask a clarifying question where the mock answers, or report a
   conflict as unresolved. The Java checks keep wrong answers out, but they cannot make the model find
-  an answer it missed. Gemini was tested manually on the demo questions; there is no automated
-  evaluation against it, and only one provider (Gemini) is implemented.
+  an answer it missed. In the [component evaluation](evaluation/README.md#component-evaluation),
+  Gemini's decision before answering was right for 27 of 30 questions. All three errors were
+  answerable questions marked insufficient; it never answered where it should not. Only one real
+  provider (Gemini) is implemented.
 - **Rate limits.** Free-tier Gemini quotas are low. Under load the gateway's limit or Gemini's own
   `429`/`503` responses surface as `503 AI_UNAVAILABLE` after one retry.
 - **Paused investigations never expire.** An investigation waiting for clarification keeps its

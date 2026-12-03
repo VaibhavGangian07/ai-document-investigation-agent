@@ -88,3 +88,14 @@ class Api:
         response = self.session.get(f"{self.base_url}/api/documents/{document_id}", timeout=self.timeout)
         response.raise_for_status()
         return response.json()
+
+
+# Demo accounts per role; override with EVAL_<ROLE>_USER / EVAL_<ROLE>_PASSWORD.
+ROLE_ACCOUNTS = {"EMPLOYEE": ("employee", "employee-demo"), "HR": ("hr", "hr-demo")}
+
+
+def role_session(role: str) -> requests.Session:
+    user, password = ROLE_ACCOUNTS[role]
+    session = requests.Session()
+    session.auth = (os.environ.get(f"EVAL_{role}_USER", user), os.environ.get(f"EVAL_{role}_PASSWORD", password))
+    return session

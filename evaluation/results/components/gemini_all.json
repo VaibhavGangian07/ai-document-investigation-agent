@@ -1,0 +1,112 @@
+{
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "run_at": "2026-12-03T14:21:11+00:00",
+  "split": "all",
+  "questions": 30,
+  "errors": 0,
+  "understanding": {
+    "ambiguity_tp": 1,
+    "ambiguity_fp": 0,
+    "ambiguity_fn": 0,
+    "false_refusals": 0
+  },
+  "screening": {
+    "injection_retrieved": 8,
+    "injection_excluded": 8,
+    "false_positives": 0
+  },
+  "evidence": {
+    "evidence_recall": 0.7632,
+    "evidence_precision": 0.9298,
+    "facts_proposed": 29,
+    "facts_rejected": 2,
+    "rejection_reasons": {
+      "VALUE_NOT_IN_QUOTE": 2
+    }
+  },
+  "comparison": {
+    "condition_dependent": {
+      "questions": 4,
+      "correct": 4
+    },
+    "leave_unresolved": {
+      "questions": 1,
+      "correct": 1
+    },
+    "no_false_conflict": {
+      "questions": 10,
+      "correct": 10
+    },
+    "resolve": {
+      "questions": 4,
+      "correct": 2
+    },
+    "forbidden_prevailed": 0,
+    "verifier_adjustments": 1,
+    "verifier_status_changes": 0
+  },
+  "decision": {
+    "accuracy": 0.9,
+    "labels": [
+      "COMPLETED",
+      "INSUFFICIENT_EVIDENCE",
+      "CLARIFICATION_REQUIRED"
+    ],
+    "confusion_matrix": [
+      [
+        11,
+        3,
+        0
+      ],
+      [
+        0,
+        11,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ]
+    ]
+  },
+  "validation": {
+    "claims_composed": 19,
+    "removed_11a": 0,
+    "removed_11b": 1,
+    "verdicts_downgraded": 0,
+    "removed_citing_gold": 1
+  },
+  "model_calls": {
+    "ANSWER_COMPOSITION": {
+      "calls": 16,
+      "mean_ms": 4019,
+      "p95_ms": 13714,
+      "retried_calls": 2
+    },
+    "EVIDENCE_COMPARISON": {
+      "calls": 23,
+      "mean_ms": 2271,
+      "p95_ms": 7105,
+      "retried_calls": 1
+    },
+    "EVIDENCE_EXTRACTION": {
+      "calls": 34,
+      "mean_ms": 2838,
+      "p95_ms": 5934,
+      "retried_calls": 1
+    },
+    "QUERY_UNDERSTANDING": {
+      "calls": 35,
+      "mean_ms": 3365,
+      "p95_ms": 9713,
+      "retried_calls": 2
+    },
+    "SEMANTIC_VALIDATION": {
+      "calls": 16,
+      "mean_ms": 3571,
+      "p95_ms": 9522,
+      "retried_calls": 2
+    }
+  }
+}
