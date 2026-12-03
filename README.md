@@ -417,9 +417,10 @@ misbehaviour and failures injected through Mockito spies. Highlights:
 | `HybridRetrieverIntegrationTest`, `LlmGatewayTest`, `GraphCheckpointSpikeTest` | Retrieval, the LLM gateway (timeouts, retries, rate limit, metrics), checkpoint persistence across a restart |
 | `GeminiLanguageModelTest` | The Gemini adapter against a local stand-in server: request shape, key only in the header, HTTP errors without response bodies, truncated/blocked/invalid answers |
 
-An `evaluation` Spring profile (`--spring.profiles.active=evaluation`) adds an HR-only retrieval
-endpoint (`POST /api/eval/retrieve`) and a separate database, for measuring retrieval quality from
-external scripts.
+An `evaluation` Spring profile (`--spring.profiles.active=evaluation`) adds HR-only retrieval and
+re-index endpoints (`POST /api/eval/retrieve`, `POST /api/eval/reindex`) and a separate database.
+The Python scripts and the 30-question golden dataset that use them are in
+[`evaluation/`](evaluation/README.md).
 
 ## AI tools used during development
 

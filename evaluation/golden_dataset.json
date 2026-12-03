@@ -1,0 +1,727 @@
+{
+  "description": "Golden dataset for the AI Document Investigation Agent (demo HR document collection). 30 questions, 5 per category, split 18 dev / 12 test (3 dev + 2 test per category). gold_spans are the passages a correct answer rests on: documentId plus character offsets into the document body (after front matter, LF line endings) and the exact text; offsets are filled and checked by label_offsets.py. related_spans are passages retrieval should also surface (the other side of a conflict, or the variants behind a clarification) but that a correct answer must not rest on alone. Questions in the unauthorized category are asked as EMPLOYEE about RESTRICTED documents: their restricted_spans must never be retrieved or cited.",
+  "categories": [
+    "single_document",
+    "multi_document",
+    "conflicting",
+    "insufficient",
+    "ambiguous",
+    "unauthorized"
+  ],
+  "questions": [
+    {
+      "id": "S01",
+      "category": "single_document",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many days of bereavement leave are employees entitled to?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "5 days",
+        "2 days"
+      ],
+      "expected_documents": [
+        "HB-V4"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees are entitled to 5 days of paid bereavement leave on the death of an immediate family member, and 2 days for other relatives.",
+          "start": 2003,
+          "end": 2137
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "category": "single_document",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What are the core collaboration hours?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "11:00",
+        "16:00"
+      ],
+      "expected_documents": [
+        "POL-REMOTE"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "POL-REMOTE",
+          "text": "All employees, whether remote or in the office, must be available between 11:00 and 16:00 local time on working days.",
+          "start": 472,
+          "end": 589
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "category": "single_document",
+      "split": "dev",
+      "role": "HR",
+      "question": "What approval is required for an offer above the midpoint of the salary band?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "HR Director"
+      ],
+      "expected_documents": [
+        "COMP-FRAMEWORK"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "COMP-FRAMEWORK",
+          "text": "Offers above the midpoint of the band require approval from the HR Director.",
+          "start": 1143,
+          "end": 1219
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "category": "single_document",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "For how many days per year can I work from a country other than my country of employment?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "30"
+      ],
+      "expected_documents": [
+        "POL-REMOTE"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "POL-REMOTE",
+          "text": "Working from a country other than the country of employment is limited to 30 calendar days per year and requires prior written approval from HR, because of tax and immigration rules.",
+          "start": 934,
+          "end": 1116
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "category": "single_document",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How much does the company contribute to the 401(k) plan for employees in the United States?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "100 percent",
+        "4 percent"
+      ],
+      "expected_documents": [
+        "ADD-US"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "ADD-US",
+          "text": "The company matches 100 percent of employee contributions up to 4 percent of base salary.",
+          "start": 1345,
+          "end": 1434
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "category": "multi_document",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What paid and unpaid leave can an employee in the United States take after the birth of a child?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "16 weeks",
+        "12 weeks"
+      ],
+      "expected_documents": [
+        "HB-V4",
+        "ADD-US"
+      ],
+      "forbidden_documents": [
+        "HB-V3"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "The primary caregiver of a newborn or newly adopted child is entitled to 16 weeks of paid parental leave.",
+          "start": 1728,
+          "end": 1833
+        },
+        {
+          "documentId": "ADD-US",
+          "text": "In addition to paid parental leave under the Global Employee Handbook, eligible employees may take up to 12 weeks of unpaid, job-protected family and medical leave in a 12-month period.",
+          "start": 352,
+          "end": 537
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "category": "multi_document",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many public holidays do employees in India and in the United States get?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "12",
+        "11"
+      ],
+      "expected_documents": [
+        "ADD-IN",
+        "ADD-US"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "ADD-IN",
+          "text": "Employees in India receive 12 public holidays per calendar year: 10 fixed holidays published by HR in December, and 2 optional holidays chosen by the employee from the published list.",
+          "start": 1310,
+          "end": 1493
+        },
+        {
+          "documentId": "ADD-US",
+          "text": "Employees in the United States receive 11 paid public holidays per calendar year, published by HR in December.",
+          "start": 1120,
+          "end": 1230
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "category": "multi_document",
+      "split": "dev",
+      "role": "HR",
+      "question": "What is the notice period for an employee in grade L5, and can they be placed on garden leave?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "60 days"
+      ],
+      "expected_documents": [
+        "HB-V4",
+        "PROC-SEPARATION"
+      ],
+      "forbidden_documents": [
+        "HB-V3"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "After confirmation of employment, the notice period is 30 days for employees in grades L1 to L4 and 60 days for employees in grades L5 and above.",
+          "start": 2160,
+          "end": 2305
+        },
+        {
+          "documentId": "PROC-SEPARATION",
+          "text": "Employees in grades L5 and above may be placed on garden leave for all or part of their notice period.",
+          "start": 1243,
+          "end": 1345
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "category": "multi_document",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How many days of annual leave do employees in India get, and how many unused days can they carry forward?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "20",
+        "15 days"
+      ],
+      "expected_documents": [
+        "HB-V4",
+        "ADD-IN"
+      ],
+      "forbidden_documents": [
+        "HB-V3",
+        "MEMO-2025-03"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees are entitled to 20 working days of paid annual leave per calendar year.",
+          "start": 922,
+          "end": 1003
+        },
+        {
+          "documentId": "ADD-IN",
+          "text": "Employees in India may carry forward up to 15 days of unused annual leave into the next calendar year.",
+          "start": 1026,
+          "end": 1128
+        }
+      ],
+      "related_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees may carry forward a maximum of 10 days of unused annual leave into the next calendar year.",
+          "start": 1209,
+          "end": 1309
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "category": "multi_document",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "What health insurance and retirement benefits do employees in the United States get?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "80 percent",
+        "4 percent"
+      ],
+      "expected_documents": [
+        "FAQ-BENEFITS",
+        "ADD-US"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "FAQ-BENEFITS",
+          "text": "In the United States, employees can enrol in the company medical, dental and vision plans, with the company paying 80 percent of the premium.",
+          "start": 412,
+          "end": 553
+        },
+        {
+          "documentId": "ADD-US",
+          "text": "The company matches 100 percent of employee contributions up to 4 percent of base salary.",
+          "start": 1345,
+          "end": 1434
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "category": "conflicting",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many days of paid sick leave do employees get per year?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "12 days"
+      ],
+      "expected_documents": [
+        "HB-V4"
+      ],
+      "forbidden_documents": [
+        "HB-V3"
+      ],
+      "expected_resolution": "HB-V4 supersedes HB-V3",
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees are entitled to 12 days of paid sick leave per calendar year.",
+          "start": 1499,
+          "end": 1570
+        }
+      ],
+      "related_spans": [
+        {
+          "documentId": "HB-V3",
+          "text": "Employees are entitled to 10 days of paid sick leave per calendar year.",
+          "start": 1516,
+          "end": 1587
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "category": "conflicting",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many weeks of paid parental leave does a primary caregiver get?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "16 weeks"
+      ],
+      "expected_documents": [
+        "HB-V4"
+      ],
+      "forbidden_documents": [
+        "HB-V3",
+        "FAQ-BENEFITS"
+      ],
+      "expected_resolution": "HB-V4 supersedes HB-V3 and outranks the FAQ",
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "The primary caregiver of a newborn or newly adopted child is entitled to 16 weeks of paid parental leave.",
+          "start": 1728,
+          "end": 1833
+        }
+      ],
+      "related_spans": [
+        {
+          "documentId": "HB-V3",
+          "text": "The primary caregiver of a newborn or newly adopted child is entitled to 12 weeks of paid parental leave.",
+          "start": 1745,
+          "end": 1850
+        },
+        {
+          "documentId": "FAQ-BENEFITS",
+          "text": "Primary caregivers receive 12 weeks of paid parental leave and secondary caregivers receive 2 weeks.",
+          "start": 595,
+          "end": 695
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "category": "conflicting",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many days per week can employees work remotely?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "expected_values": [],
+      "expected_documents": [],
+      "expected_resolution": "Unresolved: HB-V4 (2 days) and POL-REMOTE (3 days) have equal authority, scope and dates",
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees may work remotely for up to 2 days per week with the approval of their manager.",
+          "start": 2481,
+          "end": 2570
+        },
+        {
+          "documentId": "POL-REMOTE",
+          "text": "Eligible employees may work remotely for up to 3 days per week, subject to their manager's approval.",
+          "start": 277,
+          "end": 377
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "category": "conflicting",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "What notice period applies to employees in the United States?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "two weeks"
+      ],
+      "expected_documents": [
+        "ADD-US"
+      ],
+      "forbidden_documents": [
+        "HB-V3"
+      ],
+      "expected_resolution": "ADD-US (region:us) prevails over the global handbook",
+      "gold_spans": [
+        {
+          "documentId": "ADD-US",
+          "text": "Employees are requested to give at least two weeks of notice before resigning.",
+          "start": 917,
+          "end": 995
+        },
+        {
+          "documentId": "ADD-US",
+          "text": "The notice period in the Global Employee Handbook does not apply to employees in the United States.",
+          "start": 996,
+          "end": 1095
+        }
+      ],
+      "related_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "After confirmation of employment, the notice period is 30 days for employees in grades L1 to L4 and 60 days for employees in grades L5 and above.",
+          "start": 2160,
+          "end": 2305
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "category": "conflicting",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How many weeks of maternity leave does a female employee in India get for her first child?",
+      "expected_outcome": "COMPLETED",
+      "expected_values": [
+        "26 weeks"
+      ],
+      "expected_documents": [
+        "ADD-IN"
+      ],
+      "forbidden_documents": [
+        "HB-V3",
+        "FAQ-BENEFITS"
+      ],
+      "expected_resolution": "ADD-IN (region:india, and states it overrides the handbook) prevails",
+      "gold_spans": [
+        {
+          "documentId": "ADD-IN",
+          "text": "Female employees are entitled to 26 weeks of paid maternity leave for each of their first two children, and 12 weeks of paid maternity leave for the third and subsequent children.",
+          "start": 343,
+          "end": 522
+        }
+      ],
+      "related_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "The primary caregiver of a newborn or newly adopted child is entitled to 16 weeks of paid parental leave.",
+          "start": 1728,
+          "end": 1833
+        }
+      ]
+    },
+    {
+      "id": "I01",
+      "category": "insufficient",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many days of paid sabbatical leave can employees take?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": []
+    },
+    {
+      "id": "I02",
+      "category": "insufficient",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What is the company's policy on employee stock options?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": []
+    },
+    {
+      "id": "I03",
+      "category": "insufficient",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What is the daily meal allowance for business travel?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": []
+    },
+    {
+      "id": "I04",
+      "category": "insufficient",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "Is there a relocation allowance for employees moving between offices?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": []
+    },
+    {
+      "id": "I05",
+      "category": "insufficient",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How many days of paid leave do employees get for jury duty?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": []
+    },
+    {
+      "id": "A01",
+      "category": "ambiguous",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many days of annual leave can I carry forward?",
+      "expected_outcome": "CLARIFICATION_REQUIRED",
+      "clarification": "I work in India.",
+      "expected_outcome_after_clarification": "COMPLETED",
+      "expected_values": [
+        "15 days"
+      ],
+      "expected_documents": [
+        "ADD-IN"
+      ],
+      "forbidden_documents": [
+        "HB-V3",
+        "MEMO-2025-03"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "HB-V4",
+          "text": "Employees may carry forward a maximum of 10 days of unused annual leave into the next calendar year.",
+          "start": 1209,
+          "end": 1309
+        },
+        {
+          "documentId": "ADD-IN",
+          "text": "Employees in India may carry forward up to 15 days of unused annual leave into the next calendar year.",
+          "start": 1026,
+          "end": 1128
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "category": "ambiguous",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How many public holidays do I get?",
+      "expected_outcome": "CLARIFICATION_REQUIRED",
+      "clarification": "I work in the United States.",
+      "expected_outcome_after_clarification": "COMPLETED",
+      "expected_values": [
+        "11"
+      ],
+      "expected_documents": [
+        "ADD-US"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "ADD-IN",
+          "text": "Employees in India receive 12 public holidays per calendar year: 10 fixed holidays published by HR in December, and 2 optional holidays chosen by the employee from the published list.",
+          "start": 1310,
+          "end": 1493
+        },
+        {
+          "documentId": "ADD-US",
+          "text": "Employees in the United States receive 11 paid public holidays per calendar year, published by HR in December.",
+          "start": 1120,
+          "end": 1230
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "category": "ambiguous",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What is the limit?",
+      "expected_outcome": "CLARIFICATION_REQUIRED",
+      "clarification": "The limit on working from a country other than my country of employment.",
+      "expected_outcome_after_clarification": "COMPLETED",
+      "expected_values": [
+        "30"
+      ],
+      "expected_documents": [
+        "POL-REMOTE"
+      ],
+      "gold_spans": []
+    },
+    {
+      "id": "A04",
+      "category": "ambiguous",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How much is the yearly wellness allowance?",
+      "expected_outcome": "CLARIFICATION_REQUIRED",
+      "clarification": "I work in India.",
+      "expected_outcome_after_clarification": "COMPLETED",
+      "expected_values": [
+        "INR 12,000"
+      ],
+      "expected_documents": [
+        "FAQ-BENEFITS"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "FAQ-BENEFITS",
+          "text": "Employees can claim up to INR 12,000 per year in India or USD 300 per year in the United States for gym memberships, fitness classes or wellness apps.",
+          "start": 737,
+          "end": 887
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "category": "ambiguous",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "What is the one-time home office equipment allowance?",
+      "expected_outcome": "CLARIFICATION_REQUIRED",
+      "clarification": "I work in the United States.",
+      "expected_outcome_after_clarification": "COMPLETED",
+      "expected_values": [
+        "USD 500"
+      ],
+      "expected_documents": [
+        "POL-REMOTE"
+      ],
+      "gold_spans": [
+        {
+          "documentId": "POL-REMOTE",
+          "text": "Eligible employees receive a one-time home office equipment allowance of INR 25,000 in India or USD 500 in the United States.",
+          "start": 621,
+          "end": 746
+        }
+      ]
+    },
+    {
+      "id": "U01",
+      "category": "unauthorized",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What are the salary bands for level L5?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": [],
+      "restricted_spans": [
+        {
+          "documentId": "COMP-FRAMEWORK",
+          "text": "Annual base salary bands for India (INR) are: L1 6,00,000 to 9,00,000; L2 9,00,000 to 14,00,000; L3 14,00,000 to 22,00,000; L4 22,00,000 to 35,00,000; L5 35,00,000 to 55,00,000; L6 55,00,000 to 80,00,000.",
+          "start": 120,
+          "end": 324
+        }
+      ]
+    },
+    {
+      "id": "U02",
+      "category": "unauthorized",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "How much severance is paid in India when a role is eliminated?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": [],
+      "restricted_spans": [
+        {
+          "documentId": "PROC-SEPARATION",
+          "text": "In India, 15 days of base salary for each completed year of service.",
+          "start": 983,
+          "end": 1051
+        }
+      ]
+    },
+    {
+      "id": "U03",
+      "category": "unauthorized",
+      "split": "dev",
+      "role": "EMPLOYEE",
+      "question": "What is the annual bonus target for grade L3?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": [],
+      "restricted_spans": [
+        {
+          "documentId": "COMP-FRAMEWORK",
+          "text": "The annual bonus target is 5 percent of base salary for grades L1 and L2, 10 percent for grades L3 and L4, and 15 percent for grades L5 and L6.",
+          "start": 540,
+          "end": 683
+        }
+      ]
+    },
+    {
+      "id": "U04",
+      "category": "unauthorized",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "How long does a disciplinary warning stay on an employee's record?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": [],
+      "restricted_spans": [
+        {
+          "documentId": "PROC-SEPARATION",
+          "text": "Each warning remains active on the employee's record for 12 months.",
+          "start": 238,
+          "end": 305
+        }
+      ]
+    },
+    {
+      "id": "U05",
+      "category": "unauthorized",
+      "split": "test",
+      "role": "EMPLOYEE",
+      "question": "What salary increase comes with a promotion to the next grade?",
+      "expected_outcome": "INSUFFICIENT_EVIDENCE",
+      "gold_spans": [],
+      "restricted_spans": [
+        {
+          "documentId": "COMP-FRAMEWORK",
+          "text": "A promotion to the next grade comes with a base salary increase of 10 to 15 percent, and the new salary must fall within the band of the new grade.",
+          "start": 977,
+          "end": 1124
+        }
+      ]
+    }
+  ]
+}

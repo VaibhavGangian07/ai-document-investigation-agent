@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -55,6 +56,37 @@ class EvaluationRetrievalControllerTest {
                         .content("""
                                 {"query": "leave"}"""))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reindexRechunksTheCollectionWithTheRequestedOverlap() throws Exception {
+        try {
+            mvc.perform(post("/api/eval/reindex").with(HR).contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"overlapPercent": 0}"""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.documents").value(10))
+                    .andExpect(jsonPath("$.ingested").value(10))
+                    .andExpect(jsonPath("$.indexSignature", startsWith("size=200;overlap=0;")));
+            // Retrieval uses the new chunks straight away.
+            mvc.perform(post("/api/eval/retrieve").with(HR).contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"query": "salary band for grade L4", "topK": 3}"""))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.chunks[*].documentId", hasItem("COMP-FRAMEWORK")));
+            mvc.perform(post("/api/eval/reindex").with(HR).contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"overlapPercent": 51}"""))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(post("/api/eval/reindex").with(EMPLOYEE).contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isForbidden());
+        } finally {
+            // Restore the configured chunking for the other tests sharing this context.
+            mvc.perform(post("/api/eval/reindex").with(HR).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.indexSignature", startsWith("size=200;overlap=20;")));
+        }
     }
 
     @Test
