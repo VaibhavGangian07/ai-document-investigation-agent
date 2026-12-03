@@ -22,6 +22,15 @@ management:
         include: health,info
 
 investigator:
+  security:
+    # Demo accounts only. Override the passwords with environment variables outside a demo.
+    users:
+      - username: employee
+        password: ${INVESTIGATOR_EMPLOYEE_PASSWORD:employee-demo}
+        role: EMPLOYEE
+      - username: hr
+        password: ${INVESTIGATOR_HR_PASSWORD:hr-demo}
+        role: HR
   documents:
     location: classpath:seed-docs/*.md
   # Generic starting values. Overlap and Top-K are selected by the retrieval evaluation.

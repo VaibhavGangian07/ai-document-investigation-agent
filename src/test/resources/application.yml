@@ -8,6 +8,14 @@ spring:
     open-in-view: false
 
 investigator:
+  security:
+    users:
+      - username: employee
+        password: employee-test
+        role: EMPLOYEE
+      - username: hr
+        password: hr-test
+        role: HR
   documents:
     location: classpath:seed-docs/*.md
   chunking:
