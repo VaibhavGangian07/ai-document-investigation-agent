@@ -24,9 +24,12 @@ import java.util.stream.Collectors;
  * The model's assessment can only be made more cautious here, never more confident:
  * <ul>
  *   <li>unknown evidence ids are dropped; an answer left without supporting evidence becomes NO_EVIDENCE;</li>
- *   <li>a resolution must name a winner among the conflicting evidence and give justifications that
- *       reference real evidence, or a metadata field whose value actually supports it; otherwise the
- *       item becomes UNRESOLVED_CONFLICT;</li>
+ *   <li>a resolution must name a winner among the conflicting evidence that is in effect on the as-of
+ *       date, and at least one justification that holds: evidence that states which source prevails, or
+ *       a metadata field of one side of the conflict whose value actually decides it ({@code supersedes},
+ *       {@code authority} and {@code scopeTags} of the winner; {@code effectiveTo} and
+ *       {@code effectiveFrom} of the losing side). Justifications that do not hold are dropped and
+ *       recorded; without any that holds the conflict stays unresolved;</li>
  *   <li>evidence from a document not in effect on the as-of date cannot support the answer;</li>
  *   <li>an unresolved conflict is material when it involves the item's supporting evidence.</li>
  * </ul>
@@ -89,9 +92,11 @@ public class ComparisonVerifier {
                 continue;
             }
             if (c.resolved()) {
-                String problem = resolutionProblem(c, ids, evidence, asOf);
+                Resolution check = checkResolution(c, ids, evidence, asOf);
+                String problem = check.problem();
+                check.dropped().forEach(d -> notes.add("Dropped a justification that does not hold: " + d));
                 if (problem == null) {
-                    conflicts.add(new Conflict(ids, true, c.winningEvidenceId(), c.justifications(), c.explanation()));
+                    conflicts.add(new Conflict(ids, true, c.winningEvidenceId(), check.valid(), c.explanation()));
                     // The losing side of a resolved conflict cannot support the answer.
                     for (String loser : ids) {
                         if (!loser.equals(c.winningEvidenceId()) && supporting.remove(loser)) {
@@ -105,7 +110,9 @@ public class ComparisonVerifier {
                 }
                 notes.add("Resolution rejected: " + problem);
                 conflicts.add(new Conflict(ids, false, null, c.justifications(), c.explanation()));
-                if (touches(ids, supporting) || a.status() == ItemStatus.RESOLVED_CONFLICT) {
+                // Material only if it involves the answer's evidence; an item left without any valid
+                // resolution is caught below.
+                if (touches(ids, supporting)) {
                     status = ItemStatus.UNRESOLVED_CONFLICT;
                 }
                 continue;
@@ -161,31 +168,68 @@ public class ComparisonVerifier {
         return conflictIds.stream().anyMatch(supporting::contains);
     }
 
-    /** Why a claimed resolution is not acceptable, or null if it is. */
-    String resolutionProblem(Conflict c, List<String> ids, Map<String, GroundedEvidence> evidence, LocalDate asOf) {
-        if (c.winningEvidenceId() == null || !ids.contains(c.winningEvidenceId())) {
-            return "the winner is not one of the conflicting evidence items";
+    /**
+     * @param valid   the justifications that hold
+     * @param dropped why each other justification does not hold
+     * @param problem why the resolution is not acceptable, or null if it is
+     */
+    record Resolution(List<Justification> valid, List<String> dropped, String problem) {
+    }
+
+    Resolution checkResolution(Conflict c, List<String> ids, Map<String, GroundedEvidence> evidence, LocalDate asOf) {
+        String winner = c.winningEvidenceId();
+        if (winner == null || !ids.contains(winner)) {
+            return new Resolution(List.of(), List.of(), "the winner is not one of the conflicting evidence items");
         }
         if (c.justifications().isEmpty()) {
-            return "no justification was given";
+            return new Resolution(List.of(), List.of(), "no justification was given");
         }
+        List<Justification> valid = new ArrayList<>();
+        List<String> dropped = new ArrayList<>();
         for (Justification j : c.justifications()) {
-            GroundedEvidence ref = evidence.get(j.evidenceId());
-            if (ref == null) {
-                return "a justification references unknown evidence " + j.evidenceId();
+            String problem = justificationProblem(j, winner, ids, evidence, asOf);
+            if (problem == null) {
+                valid.add(j);
+            } else {
+                dropped.add(problem);
             }
-            if (j.type() == JustificationType.EVIDENCE) {
-                continue;
-            }
-            if (j.metadataField() == null || !METADATA_FIELDS.contains(j.metadataField())) {
-                return "a justification references unknown metadata field '" + j.metadataField() + "'";
-            }
-            List<GroundedEvidence> others = ids.stream().filter(id -> !id.equals(j.evidenceId()))
-                    .map(evidence::get).toList();
-            if (!metadataSupports(j.metadataField(), ref, others, asOf)) {
-                return "metadata field '" + j.metadataField() + "' of " + ref.documentId()
-                        + " does not support the resolution";
-            }
+        }
+        if (valid.isEmpty()) {
+            return new Resolution(List.of(), dropped, "no justification holds (" + String.join("; ", dropped) + ")");
+        }
+        GroundedEvidence won = evidence.get(winner);
+        if (!inEffect(won, asOf)) {
+            return new Resolution(List.of(), dropped, "the winner " + won.documentId() + " is not in effect on " + asOf);
+        }
+        return new Resolution(List.copyOf(valid), dropped, null);
+    }
+
+    /** Why a justification does not support the resolution, or null if it does. */
+    private static String justificationProblem(Justification j, String winner, List<String> ids,
+                                               Map<String, GroundedEvidence> evidence, LocalDate asOf) {
+        GroundedEvidence ref = evidence.get(j.evidenceId());
+        if (ref == null) {
+            return "it references unknown evidence " + j.evidenceId();
+        }
+        if (j.type() == JustificationType.EVIDENCE) {
+            return null;
+        }
+        String field = j.metadataField();
+        if (field == null || !METADATA_FIELDS.contains(field)) {
+            return "it references unknown metadata field '" + field + "'";
+        }
+        if (!ids.contains(j.evidenceId())) {
+            return "metadata of " + j.evidenceId() + " (" + ref.documentId() + "), which is not part of the conflict";
+        }
+        boolean describesLoser = field.equals("effectiveTo") || field.equals("effectiveFrom");
+        if (describesLoser == j.evidenceId().equals(winner)) {
+            return "'" + field + "' must describe the " + (describesLoser ? "losing side" : "winner")
+                    + ", not " + ref.documentId();
+        }
+        List<GroundedEvidence> others = ids.stream().filter(id -> !id.equals(j.evidenceId()))
+                .map(evidence::get).toList();
+        if (!metadataSupports(field, ref, others, asOf)) {
+            return "metadata field '" + field + "' of " + ref.documentId() + " does not support the resolution";
         }
         return null;
     }

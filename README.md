@@ -22,7 +22,8 @@ documents and their generic metadata.
 
 ## Running the application
 
-**Requirements:** Java 21 and Maven 3.9+. No database server, Docker or API key is needed.
+**Requirements:** Java 21 and Maven 3.9+. No database server or Docker is needed, and no API key
+for the default mock model.
 
 ```bash
 mvn spring-boot:run          # starts on http://localhost:8080
@@ -45,6 +46,27 @@ survive restarts.
 **Configuration** is in `src/main/resources/application.yml` (`investigator.*`): chunk size and
 overlap, retrieval candidates and Top-K, LLM timeout / retries / requests per minute, maximum
 question length and maximum clarification rounds (default 3).
+
+### Language model: mock or Gemini
+
+By default the app uses a deterministic **mock** model, so it runs offline and the tests are
+repeatable. To use **Google Gemini**, create a `.env` file in the project root (it is git-ignored and
+loaded automatically) and start the app with the Gemini provider:
+
+```properties
+# .env  (never commit this file)
+GEMINI_API_KEY=your-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+INVESTIGATOR_LLM_PROVIDER=gemini
+# Optional: model requests per minute allowed by the gateway (default 10).
+# One investigation makes about 5-6 requests, so raise this if your quota allows.
+INVESTIGATOR_LLM_RPM=10
+```
+
+The same variables can be set in the environment instead. The key is sent only in the
+`x-goog-api-key` header; it never appears in URLs, logs, error messages or the audit trail. If the
+provider is `gemini` and no key is set, the app refuses to start. With Gemini an investigation
+typically takes 15–25 seconds. The tests always use the mock and never call Gemini.
 
 ### Demo documents
 
@@ -281,6 +303,7 @@ src/main/java/com/northwind/investigator/
     trace/                  audit trail
   graph/                    H2 checkpoint saver and JSON state serializer for LangGraph4j
   llm/                      LanguageModel interface, typed contracts, gateway (timeout, retry, rate limit), mock model
+    gemini/                 Gemini adapter (structured JSON output) and its prompts
   retrieval/  embedding/    hybrid retrieval, MiniLM embeddings
   ingestion/  document/     Markdown parsing, token-based chunking, document API
   security/                 HTTP Basic, roles, access scope, security audit log
@@ -320,7 +343,19 @@ src/main/java/com/northwind/investigator/
   Micrometer metrics cover investigation outcomes, graph node durations, LLM call latency and failed
   attempts.
 - **Rate limiting in the LLM gateway.** Every model attempt takes a permit (configurable requests per
-  minute), so a real provider's limits are never exceeded, including on retries.
+  minute), so a real provider's limits are never exceeded, including on retries. If no permit is free
+  within the timeout, the call fails closed.
+- **Structured output from the real model.** The Gemini adapter sends one request per operation with
+  temperature 0, a task instruction, the input as JSON inside a `<data>` block (marked as material,
+  never instructions), and a JSON schema generated from the operation's Java result record. The
+  prompts describe the same contract the Java checks enforce, so a well-behaved model is not
+  overruled, and they contain nothing domain-specific.
+- **Partial acceptance of conflict justifications.** A resolved conflict is kept if at least one of its
+  justifications holds. Each justification must come from evidence in the conflict and describe the
+  correct side (for example, `supersedes` must belong to the winner and `effectiveTo` to the loser),
+  and the winner must be in effect on `asOf`. Justifications that do not hold are dropped and noted
+  in the trace. This was tightened after testing with Gemini, which sometimes cites true metadata
+  on the wrong side of a conflict.
 
 ## Assumptions
 
@@ -332,15 +367,20 @@ src/main/java/com/northwind/investigator/
 - `asOf` (default: today) is the date the answer should apply to; document effective dates are judged
   against it.
 - A clarification answers the open question; it is appended to the question, not interpreted.
-- The mock model stands in for a real LLM; the agent's guarantees come from the Java checks around the
-  model, not from the model itself.
+- The agent's guarantees come from the Java checks around the model, not from the model itself, so
+  the mock and Gemini are interchangeable behind the `LanguageModel` interface.
 
 ## Known limitations
 
-- **Mock LLM only.** The mock uses deterministic text heuristics (term coverage, numbers, negation and
-  condition markers) and works well on the demo documents, not in general. A real provider plugs in
-  behind the `LanguageModel` interface; the gateway already provides timeouts, retries, rate
-  limiting and structural validation.
+- **The mock model is tuned to the demo.** It uses deterministic text heuristics (term coverage,
+  numbers, negation and condition markers) and works well on the demo documents, not in general.
+- **Gemini results vary.** Even at temperature 0, the real model's judgement varies between runs and
+  model versions. For example, it may ask a clarifying question where the mock answers, or report a
+  conflict as unresolved. The Java checks keep wrong answers out, but they cannot make the model find
+  an answer it missed. Gemini was tested manually on the demo questions; there is no automated
+  evaluation against it, and only one provider (Gemini) is implemented.
+- **Rate limits.** Free-tier Gemini quotas are low. Under load the gateway's limit or Gemini's own
+  `429`/`503` responses surface as `503 AI_UNAVAILABLE` after one retry.
 - **Paused investigations never expire.** An investigation waiting for clarification keeps its
   checkpoint until it is answered. There is no expiry or cleanup job.
 - **Synchronous processing.** An investigation runs within the HTTP request. With a real model this
@@ -375,6 +415,7 @@ misbehaviour and failures injected through Mockito spies. Highlights:
 | `RequestSafetyScreenTest`, `ContentSafetyScreenTest` | Request screening and prompt-injection removal |
 | `SecurityIntegrationTest`, `AccessModelTest` | Authentication, authorization and the security audit log |
 | `HybridRetrieverIntegrationTest`, `LlmGatewayTest`, `GraphCheckpointSpikeTest` | Retrieval, the LLM gateway (timeouts, retries, rate limit, metrics), checkpoint persistence across a restart |
+| `GeminiLanguageModelTest` | The Gemini adapter against a local stand-in server: request shape, key only in the header, HTTP errors without response bodies, truncated/blocked/invalid answers |
 
 An `evaluation` Spring profile (`--spring.profiles.active=evaluation`) adds an HR-only retrieval
 endpoint (`POST /api/eval/retrieve`) and a separate database, for measuring retrieval quality from
@@ -387,5 +428,6 @@ external scripts.
   was done milestone by milestone; design decisions (domain, roles, retrieval approach, outcomes,
   validation strategy, human-in-the-loop behaviour, failure handling) were proposed, discussed and
   decided by the author, and every milestone was reviewed before it was committed.
-- The application itself uses no external AI service at runtime: the language model is a local mock,
-  and embeddings are computed in-process with the open all-MiniLM-L6-v2 model.
+- At runtime the application uses either the local mock model (default) or **Google Gemini**
+  (`gemini-3.5-flash-lite`) when configured. Embeddings are always computed in-process with the open
+  all-MiniLM-L6-v2 model.

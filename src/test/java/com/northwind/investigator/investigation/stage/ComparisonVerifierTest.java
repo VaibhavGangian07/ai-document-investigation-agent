@@ -99,6 +99,65 @@ class ComparisonVerifierTest {
     }
 
     @Test
+    void justificationMustDescribeTheRightSideOfTheConflict() {
+        // "V3 wins because V3 expired" mixes up winner and loser.
+        ItemState expiredWinner = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E1"),
+                List.of(resolved("E1", metadata("E1", "effectiveTo"))), null));
+        assertThat(expiredWinner.conflicts()).noneMatch(Conflict::resolved);
+        assertThat(expiredWinner.adjustments()).anyMatch(n -> n.contains("must describe the losing side"));
+
+        // "V4 wins because V3 supersedes" points the winner-side field at the loser.
+        ItemState loserSupersedes = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E2"),
+                List.of(resolved("E2", metadata("E1", "supersedes"))), null));
+        assertThat(loserSupersedes.status()).isEqualTo(ItemStatus.UNRESOLVED_CONFLICT);
+        assertThat(loserSupersedes.adjustments()).anyMatch(n -> n.contains("must describe the winner"));
+    }
+
+    @Test
+    void metadataJustificationMustComeFromTheConflict() {
+        // E1 expired, but E1 is not part of the conflict between E3 and E4.
+        Conflict borrowed = new Conflict(List.of("E3", "E4"), true, "E3", List.of(metadata("E1", "effectiveTo")), "x");
+        ItemState s = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E3"), List.of(borrowed), null));
+        assertThat(s.status()).isEqualTo(ItemStatus.UNRESOLVED_CONFLICT);
+        assertThat(s.adjustments()).anyMatch(n -> n.contains("not part of the conflict"));
+    }
+
+    @Test
+    void winnerMustBeInEffect() {
+        Conflict expired = new Conflict(List.of("E1", "E3"), true, "E1",
+                List.of(new Justification(JustificationType.EVIDENCE, "E3", null)), "x");
+        ItemState s = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E1"), List.of(expired), null));
+        assertThat(s.conflicts()).noneMatch(Conflict::resolved);
+        assertThat(s.adjustments()).anyMatch(n -> n.contains("is not in effect"));
+    }
+
+    @Test
+    void invalidJustificationsAreDroppedWhileAValidOneKeepsTheResolution() {
+        // V4 does not supersede M, but V4's higher authority does decide the conflict.
+        Conflict mixed = new Conflict(List.of("E2", "E4"), true, "E2",
+                List.of(metadata("E2", "supersedes"), metadata("E2", "authority")), "x");
+        ItemState s = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E2"), List.of(mixed), null));
+
+        assertThat(s.status()).isEqualTo(ItemStatus.RESOLVED_CONFLICT);
+        assertThat(s.conflicts()).singleElement().satisfies(c -> {
+            assertThat(c.resolved()).isTrue();
+            assertThat(c.justifications()).extracting(Justification::metadataField).containsExactly("authority");
+        });
+        assertThat(s.adjustments()).singleElement().asString().contains("Dropped a justification", "supersedes");
+    }
+
+    @Test
+    void aRejectedResolutionAwayFromTheAnswerDoesNotBlockIt() {
+        Conflict valid = resolved("E2", metadata("E2", "supersedes"));
+        Conflict invalid = new Conflict(List.of("E3", "E4"), true, "E4", List.of(metadata("E4", "authority")), "x");
+        ItemState s = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E2"), List.of(valid, invalid), null));
+
+        assertThat(s.status()).isEqualTo(ItemStatus.RESOLVED_CONFLICT);
+        assertThat(s.supportingEvidenceIds()).containsExactly("E2");
+        assertThat(s.conflicts()).extracting(Conflict::resolved).containsExactly(true, false);
+    }
+
+    @Test
     void losingEvidenceIsRemovedFromSupport() {
         ItemState s = verify(new ItemAssessment("R1", ItemStatus.RESOLVED_CONFLICT, List.of("E2", "E1"),
                 List.of(resolved("E2", metadata("E2", "supersedes"))), null));
