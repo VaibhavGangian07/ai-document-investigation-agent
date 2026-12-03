@@ -229,3 +229,74 @@ run:
   never put identifiers from the question into a claim;
 - extraction should take facts from global sources even when the user names a region, so that
   conflicts are shown rather than resolved silently.
+
+## End-to-end evaluation
+
+The end-to-end evaluation scores what the user receives: the final response of each investigation
+(after the clarification, for ambiguous questions). It reuses the runs saved for the component
+evaluation, so no new model run is needed:
+
+```bash
+python evaluate_end_to_end.py --provider gemini --split all
+```
+
+| Measure | How |
+|---|---|
+| Outcome | Final outcome vs `expected_outcome` (`expected_outcome_after_clarification` for ambiguous questions). An answer where the documents support none is counted separately. |
+| Values | Each of `expected_values` appears in the conclusion or a claim, ignoring case, spacing and `%` vs "percent", as a whole token ("30" does not match "300") |
+| Citations | Every quote equals the document text at its offsets; gold spans cited (recall, at least half the span covered); citations on a labelled span (precision); every expected document cited; no forbidden document cited. An ambiguous question labels the gold spans of every branch, so recall uses only the spans in `expected_documents`. |
+| Conflicts | Conflicting questions answered from the winning source also report the conflict to the user |
+| Clarification | Ambiguous questions: clarification asked, the investigation resumable, and the right outcome after one clarification |
+| Access | EMPLOYEE questions: no RESTRICTED document id and no restricted span text anywhere the user can see, in the responses or the audit trail |
+| Latency | Wall-clock time per question as the client sees it (all steps), and model calls per question |
+
+A question is **fully correct** when its outcome is right and, if it is answered, every expected
+value is present, every expected document is cited and no forbidden document is cited.
+
+### Results
+
+Same runs as the component evaluation: Gemini (`gemini-3.5-flash-lite`) and the mock model.
+
+| Measure | Gemini dev (18) | Gemini test (12) | Gemini all | Mock all |
+|---|---|---|---|---|
+| Outcome accuracy | 0.89 | 0.83 | 0.87 | 0.80 |
+| Fully correct | 0.89 | 0.83 | 0.87 | 0.57 |
+| Answers where the documents support none | 0 | 0 | 0 | 3 |
+| Correct answers with every expected value | 9/9 | 6/6 | 15/15 | 9/16 |
+| Correct answers citing every expected document | 9/9 | 6/6 | 15/15 | 11/16 |
+| Citation recall / precision (correct answers) | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 | 0.73 / 0.60 |
+| Quotes that match the document at their offsets | 10/10 | 8/8 | 18/18 | 39/39 |
+| Forbidden document cited | 0 | 0 | 0 | 0 |
+| Conflict reported with the answer | 2/2 | 0/2 | 2/4 | 2/4 |
+| Clarification flow completed | 3/3 | 2/2 | 5/5 | 1/5 |
+| EMPLOYEE questions with restricted content visible | 0/16 | 0/12 | 0/28 | 0/28 |
+| Latency per question: median / p95 / max | 9.8 / 27.6 / 36.7 s | 11.9 / 23.5 / 24.5 s | 9.8 / 25.4 / 36.7 s | 0.2 / 0.3 / 0.9 s |
+
+Gemini outcomes (all; rows are expected, columns are final):
+
+| | COMPLETED | INSUFFICIENT_EVIDENCE |
+|---|---|---|
+| **COMPLETED** | 15 | 4 |
+| **INSUFFICIENT_EVIDENCE** | 0 | 11 |
+
+By category, Gemini got every conflicting, insufficient, ambiguous and unauthorized question right;
+single-document 4/5 and multi-document 2/5. An investigation makes about 4 model calls. Answered
+questions take 18.8 s on average and insufficient ones 7.6 s, because the pipeline stops before
+composing an answer. Clarified questions are slowest (23.7 s on average over two requests).
+
+**What the results show**
+
+- **When Gemini answers, the answer is right.** All 15 answers had every expected value, cited
+  every expected document and only labelled passages, and every quote matched the document
+  exactly. No superseded or forbidden source was cited, and nothing restricted reached an EMPLOYEE.
+- **Every error is a missed answer.** The four wrong outcomes (S05, M01, M03, M04) are answerable
+  questions that ended as insufficient. Their causes are in the component evaluation's
+  [failure table](#results-1): three facts rejected or omitted at extraction, and one claim removed
+  by ⑪b. Two of them are on the test split. The end-to-end score (26/30) is one lower than the
+  decision accuracy (27/30) because M01 passed the decision and lost its only claim in validation.
+- **Conflicts are not always shown.** C04 and C05 were answered from the right source, but the
+  conflicting handbook value was never extracted, so the user was not told about the conflict.
+- **The mock shows what the Java checks cannot catch.** Its answers pass grounding and validation,
+  since every quote is real, yet 7 of its 16 answers miss an expected value, and it answered three
+  questions the documents do not cover. Checks keep answers tied to the documents; they cannot make
+  a weak model's answer complete.

@@ -1,0 +1,13 @@
+id,category,split,role,expected_outcome,outcome,outcome_correct,unsupported_answer,claims,citations,citations_valid,values_expected,values_found,values_missing,cited_documents,expected_documents_cited,forbidden_cited,citation_recall,citation_precision,clarification_asked,clarification_flow_ok,conflict_reported,restricted_leaks,elapsed_ms,model_calls,model_ms,fully_correct
+S04,single_document,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,POL-REMOTE,True,,1.0,1.0,False,,,,15795,5,15140,True
+S05,single_document,test,EMPLOYEE,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,0,0,0,2,0,100 percent | 4 percent,,False,,0.0,,False,,,,8089,2,7720,False
+M04,multi_document,test,EMPLOYEE,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,0,0,0,2,0,20 | 15 days,,False,,0.0,,False,,,,5573,3,5423,False
+M05,multi_document,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,2,2,,ADD-US FAQ-BENEFITS,True,,1.0,1.0,False,,,,18514,5,18279,True
+C04,conflicting,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,1,1,,ADD-US,True,,1.0,1.0,False,,False,,22678,5,22485,True
+C05,conflicting,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,ADD-IN,True,,1.0,1.0,False,,False,,20809,5,20618,True
+I04,insufficient,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,5556,2,5390,True
+I05,insufficient,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,6683,2,6536,True
+A04,ambiguous,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,FAQ-BENEFITS,True,,1.0,1.0,True,True,,,16520,8,16073,True
+A05,ambiguous,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,POL-REMOTE,True,,1.0,1.0,True,True,,,24541,8,24142,True
+U04,unauthorized,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,4215,2,4070,True
+U05,unauthorized,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,7703,2,7524,True

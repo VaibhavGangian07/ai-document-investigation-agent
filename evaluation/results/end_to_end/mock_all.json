@@ -1,0 +1,90 @@
+{
+  "provider": "mock",
+  "run_at": "2026-12-03T13:45:17+00:00",
+  "split": "all",
+  "questions": 30,
+  "outcome_accuracy": 0.8,
+  "fully_correct": 0.5667,
+  "by_category": {
+    "single_document": {
+      "questions": 5,
+      "outcome_correct": 5,
+      "fully_correct": 3
+    },
+    "multi_document": {
+      "questions": 5,
+      "outcome_correct": 4,
+      "fully_correct": 1
+    },
+    "conflicting": {
+      "questions": 5,
+      "outcome_correct": 5,
+      "fully_correct": 4
+    },
+    "insufficient": {
+      "questions": 5,
+      "outcome_correct": 2,
+      "fully_correct": 2
+    },
+    "ambiguous": {
+      "questions": 5,
+      "outcome_correct": 3,
+      "fully_correct": 2
+    },
+    "unauthorized": {
+      "questions": 5,
+      "outcome_correct": 5,
+      "fully_correct": 5
+    }
+  },
+  "outcomes": {
+    "COMPLETED": {
+      "CLARIFICATION_REQUIRED": 1,
+      "COMPLETED": 16,
+      "INSUFFICIENT_EVIDENCE": 2
+    },
+    "INSUFFICIENT_EVIDENCE": {
+      "CLARIFICATION_REQUIRED": 0,
+      "COMPLETED": 3,
+      "INSUFFICIENT_EVIDENCE": 8
+    }
+  },
+  "unsupported_answers": 3,
+  "answered_correctly_expected": {
+    "questions": 16,
+    "value_recall": 0.5909,
+    "all_values_found": 9,
+    "expected_documents_cited": 11,
+    "citation_recall": 0.7333,
+    "citation_precision": 0.6
+  },
+  "citations": {
+    "total": 39,
+    "valid": 39,
+    "forbidden_cited": 0
+  },
+  "conflict_reported": {
+    "questions": 4,
+    "reported": 2
+  },
+  "clarification_flow": {
+    "questions": 5,
+    "ok": 1
+  },
+  "access": {
+    "employee_questions": 28,
+    "with_restricted_leak": 0
+  },
+  "latency_s": {
+    "mean": 0.2,
+    "median": 0.2,
+    "p95": 0.3,
+    "max": 0.9,
+    "by_outcome": {
+      "CLARIFICATION_REQUIRED": 0.3,
+      "COMPLETED": 0.2,
+      "INSUFFICIENT_EVIDENCE": 0.1
+    }
+  },
+  "model_calls_per_question": 4.2
+}

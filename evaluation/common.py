@@ -43,6 +43,17 @@ def document_bodies(directory: Path = SEED_DOCS_DIR) -> dict[str, str]:
     return bodies
 
 
+def document_classifications(directory: Path = SEED_DOCS_DIR) -> dict[str, str]:
+    """Document id -> classification (PUBLIC or RESTRICTED), from the front matter."""
+    result = {}
+    for path in sorted(directory.glob("*.md")):
+        text = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+        front = text[4:text.index("\n---\n", 3)]
+        fields = dict(line.split(":", 1) for line in front.splitlines() if ":" in line)
+        result[fields["id"].strip()] = fields["classification"].strip()
+    return result
+
+
 def labelled_spans(question: dict, kinds=("gold_spans", "related_spans")) -> list[dict]:
     return [span for kind in kinds for span in question.get(kind, [])]
 

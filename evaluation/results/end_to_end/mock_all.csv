@@ -1,0 +1,31 @@
+id,category,split,role,expected_outcome,outcome,outcome_correct,unsupported_answer,claims,citations,citations_valid,values_expected,values_found,values_missing,cited_documents,expected_documents_cited,forbidden_cited,citation_recall,citation_precision,clarification_asked,clarification_flow_ok,conflict_reported,restricted_leaks,elapsed_ms,model_calls,model_ms,fully_correct
+S01,single_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,2,2,,HB-V4,True,,1.0,0.5,False,,,,859,5,52,True
+S02,single_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,2,0,11:00 | 16:00,HB-V4,False,,0.0,0.0,False,,,,224,5,4,False
+S03,single_document,dev,HR,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,COMP-FRAMEWORK,True,,1.0,1.0,False,,,,199,5,5,True
+S04,single_document,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,POL-REMOTE,True,,1.0,1.0,False,,,,181,5,3,True
+S05,single_document,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,2,0,100 percent | 4 percent,ADD-US FAQ-BENEFITS,True,,0.0,0.0,False,,,,189,5,2,False
+M01,multi_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,2,1,16 weeks,ADD-US,False,,0.5,1.0,False,,,,223,5,1,False
+M02,multi_document,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,3,3,3,2,1,11,ADD-IN FAQ-BENEFITS POL-REMOTE,False,,0.5,0.3333333333333333,False,,,,183,5,12,False
+M03,multi_document,dev,HR,COMPLETED,COMPLETED,True,False,3,3,3,1,1,,ADD-IN HB-V4 PROC-SEPARATION,True,,1.0,0.6666666666666666,False,,,,188,5,4,True
+M04,multi_document,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,2,1,20,ADD-IN,False,,0.5,0.5,False,,,,171,5,4,False
+M05,multi_document,test,EMPLOYEE,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,0,0,0,2,0,80 percent | 4 percent,,False,,0.0,,False,,,,133,2,1,False
+C01,conflicting,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,1,1,,HB-V4,True,,1.0,0.5,False,,True,,165,5,2,True
+C02,conflicting,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,1,1,,HB-V4,True,,1.0,0.5,False,,True,,171,5,4,True
+C03,conflicting,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,141,3,1,True
+C04,conflicting,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,4,4,4,1,0,two weeks,ADD-US HB-V4,True,,0.5,0.5,False,,False,,167,5,5,False
+C05,conflicting,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,ADD-IN,True,,1.0,1.0,False,,False,,151,5,2,True
+I01,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,COMPLETED,False,True,3,3,3,0,0,,ADD-US HB-V4,True,,,,False,,,,174,5,3,False
+I02,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,139,2,1,True
+I03,insufficient,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,142,2,0,True
+I04,insufficient,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,COMPLETED,False,True,2,2,2,0,0,,POL-REMOTE,True,,,,False,,,,152,5,3,False
+I05,insufficient,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,COMPLETED,False,True,3,3,3,0,0,,HB-V4,True,,,,False,,,,169,5,3,False
+A01,ambiguous,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,2,2,2,1,1,,ADD-IN,True,,1.0,0.5,True,True,,,354,8,6,True
+A02,ambiguous,dev,EMPLOYEE,COMPLETED,CLARIFICATION_REQUIRED,False,False,0,0,0,1,0,11,,False,,0.0,,True,False,,,286,6,2,False
+A03,ambiguous,dev,EMPLOYEE,COMPLETED,COMPLETED,True,False,3,3,3,1,0,30,HB-V4 MEMO-2025-03,False,,,,False,False,,,152,5,4,False
+A04,ambiguous,test,EMPLOYEE,COMPLETED,INSUFFICIENT_EVIDENCE,False,False,0,0,0,1,0,"INR 12,000",,False,,0.0,,False,False,,,131,2,0,False
+A05,ambiguous,test,EMPLOYEE,COMPLETED,COMPLETED,True,False,1,1,1,1,1,,POL-REMOTE,True,,1.0,1.0,False,False,,,155,5,1,True
+U01,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,121,2,0,True
+U02,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,148,2,2,True
+U03,unauthorized,dev,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,129,2,1,True
+U04,unauthorized,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,126,2,1,True
+U05,unauthorized,test,EMPLOYEE,INSUFFICIENT_EVIDENCE,INSUFFICIENT_EVIDENCE,True,False,0,0,0,0,0,,,True,,,,False,,,,130,2,2,True
