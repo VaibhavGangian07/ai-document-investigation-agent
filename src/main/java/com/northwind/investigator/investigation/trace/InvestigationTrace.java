@@ -9,7 +9,8 @@ import java.util.Map;
 /**
  * The audit trace of one running investigation. Each stage is begun, then ended with a
  * status, a one-line summary and structured details; the entry is persisted immediately.
- * Not thread-safe; one instance per investigation.
+ * Not thread-safe; one instance per run of an investigation. Passed to graph nodes with the run
+ * configuration, never stored in a checkpoint.
  */
 public final class InvestigationTrace {
 
@@ -21,8 +22,14 @@ public final class InvestigationTrace {
     private Stage current;
     private long startedAt;
 
-    public InvestigationTrace(String investigationId, InvestigationRecorder recorder, ObjectMapper json, Clock clock) {
+    /**
+     * @param lastSequence the sequence of the investigation's last trace entry (0 for a new one), so a
+     *                     resumed investigation continues its trace
+     */
+    public InvestigationTrace(String investigationId, int lastSequence, InvestigationRecorder recorder,
+                              ObjectMapper json, Clock clock) {
         this.investigationId = investigationId;
+        this.sequence = lastSequence;
         this.recorder = recorder;
         this.json = json;
         this.clock = clock;

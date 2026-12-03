@@ -6,9 +6,14 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The result of a finished investigation. Everything shown as an answer is built from
- * claims with verified citations; evidence quotes are exact text from the source documents.
+ * The result of an investigation, or of its latest round when paused for clarification.
+ * Everything shown as an answer is built from claims with verified citations; evidence
+ * quotes are exact text from the source documents.
  *
+ * @param status                 processing state; FINISHED whenever a report exists
+ * @param resumable              true while the investigation waits for the user's clarification
+ * @param clarifications         the user's clarifications so far, verbatim
+ * @param conclusion             the conclusion, or why one cannot be established (written by Java)
  * @param answer                 the conclusion as individual cited claims (COMPLETED only)
  * @param requiredInformation    each item the question needs, its state and the verified evidence for it
  * @param conflicts              disagreements between sources, how they were or were not resolved
@@ -18,11 +23,15 @@ import java.util.List;
  */
 public record InvestigationReport(
         String investigationId,
-        String followUpTo,
-        String question,
-        String clarification,
-        LocalDate asOf,
+        ProcessingState status,
         InvestigationOutcome outcome,
+        boolean resumable,
+        String question,
+        List<String> clarifications,
+        int clarificationRounds,
+        int maxClarificationRounds,
+        LocalDate asOf,
+        String conclusion,
         List<AnswerClaim> answer,
         List<RequiredItem> requiredInformation,
         List<ConflictSummary> conflicts,

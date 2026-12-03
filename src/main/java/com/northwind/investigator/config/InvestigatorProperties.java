@@ -26,7 +26,8 @@ public record InvestigatorProperties(
         @Valid @NotNull Embedding embedding,
         @Valid @NotNull Retrieval retrieval,
         @Valid @NotNull Llm llm,
-        @Valid @NotNull Query query) {
+        @Valid @NotNull Query query,
+        @Valid @NotNull Clarification clarification) {
 
     /**
      * @param location Spring resource pattern for the document collection to ingest,
@@ -94,5 +95,12 @@ public record InvestigatorProperties(
      * @param maxLength maximum accepted question length, in characters
      */
     public record Query(@Min(1) int maxLength) {
+    }
+
+    /**
+     * @param maxRounds clarifications a user may give to one investigation; when the question is still
+     *                  ambiguous after the last one, the investigation ends and cannot be resumed
+     */
+    public record Clarification(@Min(1) @Max(10) int maxRounds) {
     }
 }

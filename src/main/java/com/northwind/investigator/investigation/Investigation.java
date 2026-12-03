@@ -17,11 +17,14 @@ import java.time.LocalDate;
 /**
  * A persisted investigation. Saved before the first stage runs, so every outcome,
  * refusal and failure has an audit record.
+ * <p>
+ * An investigation paused for clarification is FINISHED with outcome CLARIFICATION_REQUIRED and
+ * {@code resumable = true}. Resuming it flips {@code resumable} back to false atomically, so only one
+ * clarification can resume it. At the clarification limit it stays CLARIFICATION_REQUIRED but is no
+ * longer resumable.
  */
 @Entity
-@Table(name = "investigations", indexes = {
-        @Index(name = "idx_investigation_owner", columnList = "username, createdAt"),
-        @Index(name = "idx_investigation_parent", columnList = "followUpTo")})
+@Table(name = "investigations", indexes = @Index(name = "idx_investigation_owner", columnList = "username, createdAt"))
 public class Investigation {
 
     @Id
@@ -35,20 +38,12 @@ public class Investigation {
     @Column(nullable = false, length = 16)
     private Role role;
 
-    /** The question as asked; for a follow-up, the text of the investigation it follows. */
+    /** The question as asked, verbatim. */
     @Lob
     @Column(nullable = false)
     private String question;
 
-    /** The user's clarification, for a follow-up. */
-    @Lob
-    private String clarification;
-
-    /** The investigation this one follows up, if any. */
-    @Column(length = 36)
-    private String followUpTo;
-
-    /** Text used for understanding and retrieval: the question, plus the clarification verbatim. */
+    /** Text used for understanding and retrieval: the question plus every clarification, verbatim. */
     @Lob
     @Column(nullable = false)
     private String investigatedText;
@@ -64,6 +59,14 @@ public class Investigation {
     @Column(length = 32)
     private InvestigationOutcome outcome;
 
+    /** Whether the investigation is paused and waiting for the user's clarification. */
+    @Column(nullable = false)
+    private boolean resumable;
+
+    /** Clarifications the user has given so far. */
+    @Column(nullable = false)
+    private int clarificationRounds;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 32)
     private Stage failedStage;
@@ -72,7 +75,7 @@ public class Investigation {
     @Column(length = 32)
     private FailureCode failureCode;
 
-    /** The report as JSON, once the investigation finished. */
+    /** The latest report as JSON (also for a paused investigation). */
     @Lob
     private String report;
 
@@ -84,34 +87,34 @@ public class Investigation {
     protected Investigation() {
     }
 
-    public Investigation(String id, String username, Role role, String question, String clarification,
-                         String followUpTo, String investigatedText, LocalDate asOf, Instant createdAt) {
+    public Investigation(String id, String username, Role role, String question, LocalDate asOf, Instant createdAt) {
         this.id = id;
         this.username = username;
         this.role = role;
         this.question = question;
-        this.clarification = clarification;
-        this.followUpTo = followUpTo;
-        this.investigatedText = investigatedText;
+        this.investigatedText = question;
         this.asOf = asOf;
         this.state = ProcessingState.IN_PROGRESS;
         this.createdAt = createdAt;
     }
 
-    void finish(InvestigationOutcome outcome, String report, Instant at) {
+    void finish(InvestigationOutcome outcome, String report, boolean resumable, Instant at) {
         this.state = ProcessingState.FINISHED;
         this.outcome = outcome;
         this.report = report;
+        this.resumable = resumable;
         this.finishedAt = at;
     }
 
     void refuse(Instant at) {
         this.state = ProcessingState.REFUSED;
+        this.resumable = false;
         this.finishedAt = at;
     }
 
     void fail(Stage stage, FailureCode code, Instant at) {
         this.state = ProcessingState.ERROR;
+        this.resumable = false;
         this.failedStage = stage;
         this.failureCode = code;
         this.finishedAt = at;
@@ -121,12 +124,12 @@ public class Investigation {
     public String getUsername() { return username; }
     public Role getRole() { return role; }
     public String getQuestion() { return question; }
-    public String getClarification() { return clarification; }
-    public String getFollowUpTo() { return followUpTo; }
     public String getInvestigatedText() { return investigatedText; }
     public LocalDate getAsOf() { return asOf; }
     public ProcessingState getState() { return state; }
     public InvestigationOutcome getOutcome() { return outcome; }
+    public boolean isResumable() { return resumable; }
+    public int getClarificationRounds() { return clarificationRounds; }
     public Stage getFailedStage() { return failedStage; }
     public FailureCode getFailureCode() { return failureCode; }
     public String getReport() { return report; }

@@ -42,8 +42,23 @@ public class InvestigationRecorder {
                 summary, detailJson, durationMs, clock.instant())));
     }
 
-    public void finish(String investigationId, InvestigationOutcome outcome, String reportJson) {
-        update(investigationId, i -> i.finish(outcome, reportJson, clock.instant()));
+    /** Saves an outcome; {@code resumable} is true only when paused for clarification. */
+    public void finish(String investigationId, InvestigationOutcome outcome, String reportJson, boolean resumable) {
+        update(investigationId, i -> i.finish(outcome, reportJson, resumable, clock.instant()));
+    }
+
+    /**
+     * Atomically claims a paused investigation for resumption and records the extended text.
+     *
+     * @return false if it was not awaiting clarification (another request may have claimed it)
+     */
+    public boolean claimForResume(String investigationId, String investigatedText) {
+        Integer updated = tx.execute(s -> investigations.claimForResume(investigationId, investigatedText));
+        return updated != null && updated == 1;
+    }
+
+    public int lastSequence(String investigationId) {
+        return traceEntries.lastSequence(investigationId);
     }
 
     public void refuse(String investigationId) {

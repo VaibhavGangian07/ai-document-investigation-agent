@@ -28,7 +28,8 @@ class InvestigatorPropertiesTest {
             "investigator.llm.timeout=30s",
             "investigator.llm.max-retries=1",
             "investigator.llm.requests-per-minute=10",
-            "investigator.query.max-length=1000"
+            "investigator.query.max-length=1000",
+            "investigator.clarification.max-rounds=3"
     };
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -55,6 +56,16 @@ class InvestigatorPropertiesTest {
     void negativeOverlapIsRejected() {
         runner.withPropertyValues(VALID)
                 .withPropertyValues("investigator.chunking.overlap-percent=-5")
+                .run(ctx -> assertThat(ctx).hasFailed());
+    }
+
+    @Test
+    void clarificationRoundsMustBeBetweenOneAndTen() {
+        runner.withPropertyValues(VALID).run(ctx ->
+                assertThat(ctx.getBean(InvestigatorProperties.class).clarification().maxRounds()).isEqualTo(3));
+        runner.withPropertyValues(VALID).withPropertyValues("investigator.clarification.max-rounds=0")
+                .run(ctx -> assertThat(ctx).hasFailed());
+        runner.withPropertyValues(VALID).withPropertyValues("investigator.clarification.max-rounds=11")
                 .run(ctx -> assertThat(ctx).hasFailed());
     }
 

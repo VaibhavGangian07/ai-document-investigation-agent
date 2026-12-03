@@ -39,3 +39,6 @@ investigator:
     requests-per-minute: 1000
   query:
     max-length: 1000
+  clarification:
+    # Clarifications one investigation accepts before it ends as CLARIFICATION_REQUIRED (not resumable).
+    max-rounds: 3

@@ -38,6 +38,10 @@ public class TraceEntry {
     @Column(nullable = false, length = 32)
     private Stage stage;
 
+    /** The graph node that ran the stage, or {@code service} for steps outside the graph. */
+    @Column(nullable = false, length = 32)
+    private String node;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private TraceStatus status;
@@ -64,6 +68,7 @@ public class TraceEntry {
         this.investigationId = investigationId;
         this.sequence = sequence;
         this.stage = stage;
+        this.node = stage.node();
         this.status = status;
         this.summary = summary.length() <= 1000 ? summary : summary.substring(0, 997) + "...";
         this.detail = detail;
@@ -75,6 +80,7 @@ public class TraceEntry {
     public String getInvestigationId() { return investigationId; }
     public int getSequence() { return sequence; }
     public Stage getStage() { return stage; }
+    public String getNode() { return node; }
     public TraceStatus getStatus() { return status; }
     public String getSummary() { return summary; }
     public String getDetail() { return detail; }

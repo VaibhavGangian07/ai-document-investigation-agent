@@ -7,6 +7,7 @@ import com.northwind.investigator.llm.contract.Comparison;
 import com.northwind.investigator.llm.contract.Composition;
 import com.northwind.investigator.llm.contract.Extraction;
 import com.northwind.investigator.llm.contract.Understanding;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -35,6 +36,9 @@ import java.util.stream.Collectors;
  *   <li>retries once (configurable) after a timeout, invalid response or provider error;</li>
  *   <li>otherwise throws {@link LlmException} so the investigation fails closed.</li>
  * </ol>
+ * Metrics: {@code investigator.llm.calls} times each call including retries (tags operation,
+ * provider, outcome) and {@code investigator.llm.attempt.failures} counts failed attempts (tags
+ * operation, provider, kind).
  */
 @Component
 public class LlmGateway {
@@ -47,16 +51,18 @@ public class LlmGateway {
     private final Duration timeout;
     private final int maxRetries;
     private final Clock clock;
+    private final MeterRegistry meters;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     public LlmGateway(LanguageModel model, Validator validator, RequestRateLimiter rateLimiter,
-                      InvestigatorProperties properties, Clock clock) {
+                      InvestigatorProperties properties, Clock clock, MeterRegistry meters) {
         this.model = model;
         this.validator = validator;
         this.rateLimiter = rateLimiter;
         this.timeout = properties.llm().timeout();
         this.maxRetries = properties.llm().maxRetries();
         this.clock = clock;
+        this.meters = meters;
     }
 
     public String provider() {
@@ -90,12 +96,17 @@ public class LlmGateway {
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 T value = attemptOnce(operation, attempt, invocation);
-                return new LlmCallResult<>(value, operation, model.name(), attempt, clock.millis() - started);
+                long duration = clock.millis() - started;
+                record(operation, "success", duration);
+                return new LlmCallResult<>(value, operation, model.name(), attempt, duration);
             } catch (LlmException e) {
                 last = e;
+                meters.counter("investigator.llm.attempt.failures", "operation", operation.name(),
+                        "provider", model.name(), "kind", e.kind().name()).increment();
                 log.warn("LLM {} attempt {}/{} failed: {} - {}", operation, attempt, maxAttempts, e.kind(), e.getMessage());
             }
         }
+        record(operation, "failure", clock.millis() - started);
         throw new LlmException(last.kind(), operation, maxAttempts,
                 operation + " failed after " + maxAttempts + " attempt(s): " + last.getMessage(), last.getCause());
     }
@@ -143,6 +154,11 @@ public class LlmGateway {
             throw new LlmException(Kind.INVALID_RESPONSE, operation, attempt, "invalid structure: " + details, null);
         }
         return value;
+    }
+
+    private void record(LlmOperation operation, String outcome, long durationMillis) {
+        meters.timer("investigator.llm.calls", "operation", operation.name(), "provider", model.name(),
+                "outcome", outcome).record(Duration.ofMillis(durationMillis));
     }
 
     @PreDestroy

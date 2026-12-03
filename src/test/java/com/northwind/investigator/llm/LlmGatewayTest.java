@@ -4,6 +4,7 @@ import com.northwind.investigator.config.InvestigatorProperties;
 import com.northwind.investigator.llm.LlmException.Kind;
 import com.northwind.investigator.llm.contract.Understanding;
 import com.northwind.investigator.llm.mock.MockLanguageModel;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
@@ -28,6 +29,7 @@ class LlmGatewayTest {
             List.of(), List.of(), false, List.of(), false, null);
 
     private LlmGateway gateway;
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
     private LlmGateway gateway(Duration timeout, int retries, int rpm) {
         InvestigatorProperties props = new InvestigatorProperties(
@@ -36,10 +38,11 @@ class LlmGatewayTest {
                 new InvestigatorProperties.Embedding("file:x", "./x", 256),
                 new InvestigatorProperties.Retrieval(20, 20, 60, 5, 0.2),
                 new InvestigatorProperties.Llm("mock", timeout, retries, rpm),
-                new InvestigatorProperties.Query(1000));
+                new InvestigatorProperties.Query(1000),
+                new InvestigatorProperties.Clarification(3));
         gateway = new LlmGateway(new MockLanguageModel(), VALIDATOR,
                 new RequestRateLimiter(rpm, Clock.systemUTC(), d -> Thread.sleep(d.toMillis())),
-                props, Clock.systemUTC());
+                props, Clock.systemUTC(), meters);
         return gateway;
     }
 
@@ -62,6 +65,8 @@ class LlmGatewayTest {
         assertThat(result.attempts()).isEqualTo(1);
         assertThat(result.provider()).isEqualTo("mock");
         assertThat(result.operation()).isEqualTo(LlmOperation.QUERY_UNDERSTANDING);
+        assertThat(meters.get("investigator.llm.calls").tags("operation", "QUERY_UNDERSTANDING",
+                "provider", "mock", "outcome", "success").timer().count()).isEqualTo(1);
     }
 
     @Test
@@ -73,6 +78,8 @@ class LlmGatewayTest {
                         () -> VALID)));
         assertThat(result.attempts()).isEqualTo(2);
         assertThat(calls).hasValue(2);
+        assertThat(meters.get("investigator.llm.attempt.failures").tag("kind", "TIMEOUT").counter().count())
+                .isEqualTo(1);
     }
 
     @Test
@@ -82,6 +89,8 @@ class LlmGatewayTest {
         assertThat(e.kind()).isEqualTo(Kind.TIMEOUT);
         assertThat(e.attempts()).isEqualTo(2);
         assertThat(e.operation()).isEqualTo(LlmOperation.EVIDENCE_EXTRACTION);
+        assertThat(meters.get("investigator.llm.calls").tag("outcome", "failure").timer().count()).isEqualTo(1);
+        assertThat(meters.get("investigator.llm.attempt.failures").counter().count()).isEqualTo(2);
     }
 
     @Test
@@ -155,7 +164,8 @@ class LlmGatewayTest {
                 new InvestigatorProperties.Embedding("file:x", "./x", 256),
                 new InvestigatorProperties.Retrieval(20, 20, 60, 5, 0.2),
                 new InvestigatorProperties.Llm("gemini", Duration.ofSeconds(1), 1, 10),
-                new InvestigatorProperties.Query(1000));
+                new InvestigatorProperties.Query(1000),
+                new InvestigatorProperties.Clarification(3));
         LlmConfig config = new LlmConfig();
         assertThatThrownBy(() -> config.languageModel(props, java.util.Map.of("mock", config.mockProvider())))
                 .isInstanceOf(IllegalStateException.class)

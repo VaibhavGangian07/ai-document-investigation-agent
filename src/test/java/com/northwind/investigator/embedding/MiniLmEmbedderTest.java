@@ -36,7 +36,8 @@ class MiniLmEmbedderTest {
                 new InvestigatorProperties.Embedding(MODEL_URI, "./data/model-cache", maxInputTokens),
                 new InvestigatorProperties.Retrieval(20, 20, 60, 5, 0.2),
                 new InvestigatorProperties.Llm("mock", Duration.ofSeconds(5), 1, 10),
-                new InvestigatorProperties.Query(1000));
+                new InvestigatorProperties.Query(1000),
+                new InvestigatorProperties.Clarification(3));
     }
 
     @Test

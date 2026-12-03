@@ -28,30 +28,39 @@ import java.util.stream.Collectors;
  * Builds the {@link InvestigationReport} from verified pipeline state. Free text from the
  * model only appears as cited claims and conflict explanations backed by verified justifications.
  */
-final class ReportAssembler {
+public final class ReportAssembler {
 
-    private final Investigation investigation;
+    private final String investigationId;
+    private final String question;
+    private final List<String> clarifications;
+    private final java.time.LocalDate asOf;
+    private final int maxRounds;
     private final List<ExcludedSource> excluded = new ArrayList<>();
     private List<RequiredItem> items = List.of();
     private List<ConflictSummary> conflicts = List.of();
 
-    ReportAssembler(Investigation investigation) {
-        this.investigation = investigation;
+    public ReportAssembler(String investigationId, String question, List<String> clarifications,
+                           java.time.LocalDate asOf, int maxRounds) {
+        this.investigationId = investigationId;
+        this.question = question;
+        this.clarifications = List.copyOf(clarifications);
+        this.asOf = asOf;
+        this.maxRounds = maxRounds;
     }
 
-    ReportAssembler excluded(List<ContentSafetyScreen.Exclusion> exclusions) {
+    public ReportAssembler excluded(List<ContentSafetyScreen.Exclusion> exclusions) {
         exclusions.forEach(x -> excluded.add(new ExcludedSource(x.chunkId(), x.documentId(), x.reason())));
         return this;
     }
 
     /** Items known only by description (before comparison): all without evidence. */
-    ReportAssembler unassessed(List<RequiredInformation> required) {
+    public ReportAssembler unassessed(List<RequiredInformation> required) {
         this.items = required.stream()
                 .map(r -> new RequiredItem(r.id(), r.description(), null, null, List.of())).toList();
         return this;
     }
 
-    ReportAssembler assessed(List<ItemState> states, List<GroundedEvidence> evidence) {
+    public ReportAssembler assessed(List<ItemState> states, List<GroundedEvidence> evidence) {
         Map<String, GroundedEvidence> byId = evidence.stream()
                 .collect(Collectors.toMap(GroundedEvidence::evidenceId, Function.identity()));
         this.items = states.stream().map(s -> new RequiredItem(s.requiredItemId(), s.description(), s.status(),
@@ -74,29 +83,45 @@ final class ReportAssembler {
         return this;
     }
 
-    InvestigationReport clarification(List<String> questions) {
-        return build(InvestigationOutcome.CLARIFICATION_REQUIRED, List.of(), List.of(), questions,
-                "Reply with a clarification as a follow-up to this investigation.");
+    /** Paused: the investigation waits for the user's clarification. */
+    public InvestigationReport paused(String question) {
+        return build(InvestigationOutcome.CLARIFICATION_REQUIRED, true,
+                "The answer depends on information you have not provided yet.", List.of(), List.of(),
+                List.of(question), "Reply to the clarification question to continue this investigation"
+                        + " (clarification " + (clarifications.size() + 1) + " of " + maxRounds + ").");
     }
 
-    InvestigationReport insufficient(List<String> gaps) {
-        return build(InvestigationOutcome.INSUFFICIENT_EVIDENCE, List.of(), gaps, List.of(),
+    /** The question is still ambiguous after the last allowed clarification; not resumable. */
+    public InvestigationReport clarificationLimitReached(List<String> openQuestions) {
+        return build(InvestigationOutcome.CLARIFICATION_REQUIRED, false,
+                "The question could not be clarified within " + maxRounds + " clarification(s).", List.of(),
+                List.of(), openQuestions,
+                "Start a new investigation with a more specific question.");
+    }
+
+    public InvestigationReport insufficient(List<String> gaps) {
+        return build(InvestigationOutcome.INSUFFICIENT_EVIDENCE, false,
+                "The documents available to you do not establish an answer"
+                        + (gaps.isEmpty() ? "." : ": " + String.join("; ", gaps) + "."),
+                List.of(), gaps, List.of(),
                 "The documents available to you do not establish this. Ask the owner of the relevant documents.");
     }
 
-    InvestigationReport completed(List<AnswerClaim> claims, String nextAction) {
-        return build(InvestigationOutcome.COMPLETED, claims, List.of(), List.of(), nextAction);
+    public InvestigationReport completed(List<AnswerClaim> claims, String nextAction) {
+        String conclusion = claims.stream().map(AnswerClaim::text).collect(Collectors.joining(" "));
+        return build(InvestigationOutcome.COMPLETED, false, conclusion, claims, List.of(), List.of(), nextAction);
     }
 
-    private InvestigationReport build(InvestigationOutcome outcome, List<AnswerClaim> answer, List<String> gaps,
-                                      List<String> questions, String nextAction) {
-        return new InvestigationReport(investigation.getId(), investigation.getFollowUpTo(),
-                investigation.getQuestion(), investigation.getClarification(), investigation.getAsOf(), outcome,
-                answer, items, conflicts, gaps, questions, nextAction, List.copyOf(excluded));
+    private InvestigationReport build(InvestigationOutcome outcome, boolean resumable, String conclusion,
+                                      List<AnswerClaim> answer, List<String> gaps, List<String> questions,
+                                      String nextAction) {
+        return new InvestigationReport(investigationId, ProcessingState.FINISHED, outcome, resumable, question,
+                clarifications, clarifications.size(), maxRounds, asOf, conclusion, answer, items, conflicts, gaps,
+                questions, nextAction, List.copyOf(excluded));
     }
 
     /** Maps composed claims to report claims, resolving each citation against the passages. */
-    static List<AnswerClaim> claims(List<Composition.Claim> claims, Map<String, RetrievedChunk> passages) {
+    public static List<AnswerClaim> claims(List<Composition.Claim> claims, Map<String, RetrievedChunk> passages) {
         return claims.stream().map(c -> new AnswerClaim(c.claimId(), c.requiredItemId(), c.text(),
                 c.citations().stream().map(cit -> citation(cit, passages.get(cit.chunkId()))).toList())).toList();
     }

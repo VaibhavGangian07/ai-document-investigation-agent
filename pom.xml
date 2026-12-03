@@ -20,6 +20,7 @@
     <properties>
         <java.version>21</java.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <langgraph4j.version>1.9.11</langgraph4j.version>
     </properties>
 
     <dependencyManagement>
@@ -74,6 +75,12 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-transformers</artifactId>
+        </dependency>
+        <!-- Investigation workflow orchestration (graph, interrupts, checkpoints); core only -->
+        <dependency>
+            <groupId>org.bsc.langgraph4j</groupId>
+            <artifactId>langgraph4j-core</artifactId>
+            <version>${langgraph4j.version}</version>
         </dependency>
         <!-- Front-matter parsing of source documents -->
         <dependency>
