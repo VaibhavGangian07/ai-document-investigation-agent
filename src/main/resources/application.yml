@@ -22,6 +22,8 @@ management:
         include: health,info
 
 investigator:
+  documents:
+    location: classpath:seed-docs/*.md
   # Generic starting values. Overlap and Top-K are selected by the retrieval evaluation.
   chunking:
     size-tokens: 200

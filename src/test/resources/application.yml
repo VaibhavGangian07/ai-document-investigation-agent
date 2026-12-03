@@ -8,6 +8,8 @@ spring:
     open-in-view: false
 
 investigator:
+  documents:
+    location: classpath:seed-docs/*.md
   chunking:
     size-tokens: 200
     overlap-percent: 10

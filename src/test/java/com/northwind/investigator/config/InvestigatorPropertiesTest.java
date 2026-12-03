@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InvestigatorPropertiesTest {
 
     private static final String[] VALID = {
+            "investigator.documents.location=classpath:seed-docs/*.md",
             "investigator.chunking.size-tokens=200",
             "investigator.chunking.overlap-percent=20",
             "investigator.retrieval.vector-candidates=20",

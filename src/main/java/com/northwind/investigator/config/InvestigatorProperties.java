@@ -19,13 +19,22 @@ import java.time.Duration;
 @Validated
 @ConfigurationProperties(prefix = "investigator")
 public record InvestigatorProperties(
+        @Valid @NotNull Documents documents,
         @Valid @NotNull Chunking chunking,
         @Valid @NotNull Retrieval retrieval,
         @Valid @NotNull Llm llm,
         @Valid @NotNull Query query) {
 
     /**
-     * @param sizeTokens     chunk size, measured in embedding-model (MiniLM) tokens
+     * @param location Spring resource pattern for the document collection to ingest,
+     *                 e.g. {@code classpath:seed-docs/*.md}. Swapping this points the
+     *                 same engine at a different collection.
+     */
+    public record Documents(@NotBlank String location) {
+    }
+
+    /**
+     * @param sizeTokens    chunk size, measured in embedding-model (MiniLM) tokens
      * @param overlapPercent overlap between consecutive chunks, as a percentage of the chunk size
      */
     public record Chunking(

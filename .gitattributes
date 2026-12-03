@@ -1,0 +1,10 @@
+# Normalize line endings in the repository. Document bodies are also normalized
+# to LF by the parser, so chunk offsets are identical on every platform.
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.jar binary
+*.onnx binary
+*.png binary

@@ -64,6 +64,17 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- MiniLM tokenizer (chunking in model tokens); ONNX embedding model used from M3 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-transformers</artifactId>
+        </dependency>
+        <!-- Front-matter parsing of source documents -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+        </dependency>
+
         <!-- Typed configuration metadata -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
