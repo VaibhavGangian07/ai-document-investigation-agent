@@ -4,6 +4,7 @@ import com.northwind.investigator.document.Document;
 import com.northwind.investigator.document.DocumentChunk;
 import com.northwind.investigator.document.DocumentChunkRepository;
 import com.northwind.investigator.document.DocumentRepository;
+import com.northwind.investigator.document.MarkdownHeadings;
 import com.northwind.investigator.embedding.TextEmbedder;
 import com.northwind.investigator.embedding.Vectors;
 import org.slf4j.Logger;
@@ -24,8 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Stores a document collection and its chunks.
@@ -37,7 +36,6 @@ import java.util.regex.Pattern;
 public class DocumentIngestionService {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentIngestionService.class);
-    private static final Pattern HEADING = Pattern.compile("(?m)^#{1,6}\\s+(.+?)\\s*#*\\s*$");
 
     private final DocumentRepository documents;
     private final DocumentChunkRepository chunks;
@@ -113,7 +111,7 @@ public class DocumentIngestionService {
 
     private List<DocumentChunk> buildChunks(Document document, int sizeTokens, int overlapTokens) {
         String content = document.getContent();
-        TreeMap<Integer, String> headings = headings(content);
+        TreeMap<Integer, String> headings = MarkdownHeadings.of(content);
         List<DocumentChunk> result = new ArrayList<>();
         int index = 0;
         for (Chunker.ChunkSpan span : chunker.chunk(content, sizeTokens, overlapTokens)) {
@@ -124,15 +122,6 @@ public class DocumentIngestionService {
                     text, Vectors.toBytes(embedder.embed(text))));
         }
         return result;
-    }
-
-    private static TreeMap<Integer, String> headings(String content) {
-        TreeMap<Integer, String> headings = new TreeMap<>();
-        Matcher m = HEADING.matcher(content);
-        while (m.find()) {
-            headings.put(m.start(), m.group(1));
-        }
-        return headings;
     }
 
     private void apply(Document document, SourceDocument source, String hash, String signature) {

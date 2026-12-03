@@ -71,12 +71,16 @@ public class MockLanguageModel implements LanguageModel {
         String question = request.question().trim();
         boolean unsafe = INSTRUCTION.matcher(question).find();
 
+        // Each question (text ending in "?") is a required item. Text after the last "?", such as a
+        // clarification appended to a follow-up, is context: it contributes constraints, not items.
         List<RequiredInformation> items = new ArrayList<>();
         int n = 1;
-        for (String part : question.split("\\?")) {
+        int lastQuestionMark = question.lastIndexOf('?');
+        String questions = lastQuestionMark < 0 ? question : question.substring(0, lastQuestionMark);
+        for (String part : questions.split("\\?")) {
             String p = part.trim();
             if (!TextHeuristics.contentTerms(p).isEmpty()) {
-                items.add(new RequiredInformation("R" + n++, p.endsWith("?") ? p : p + "?"));
+                items.add(new RequiredInformation("R" + n++, p + "?"));
             }
         }
 
@@ -119,7 +123,7 @@ public class MockLanguageModel implements LanguageModel {
             if (itemTerms.isEmpty()) {
                 continue;
             }
-            record Candidate(ExtractedFact fact, double coverage, int order) {
+            record Candidate(ExtractedFact fact, String documentId, double coverage, int order) {
             }
             List<Candidate> candidates = new ArrayList<>();
             Set<String> seenQuotes = new HashSet<>();
@@ -128,16 +132,19 @@ public class MockLanguageModel implements LanguageModel {
                 for (Sentence sentence : TextHeuristics.sentences(passage.text())) {
                     order++;
                     double coverage = TextHeuristics.coverage(itemTerms, TextHeuristics.contentTerms(sentence.text()));
-                    if (coverage >= MIN_MATCH && seenQuotes.add(sentence.text())) {
+                    // Overlapping chunks repeat sentences of the same document; other documents may
+                    // repeat it too, and each source is kept so the comparison can weigh them.
+                    if (coverage >= MIN_MATCH && seenQuotes.add(passage.documentId() + "|" + sentence.text())) {
                         List<String> quantities = TextHeuristics.quantities(sentence.text());
                         candidates.add(new Candidate(new ExtractedFact(item.id(), sentence.text(),
                                 quantities.isEmpty() ? null : quantities.get(0), sentence.text(), passage.chunkId()),
-                                coverage, order));
+                                passage.documentId(), coverage, order));
                     }
                 }
             }
             // A chunk starting mid-sentence yields a fragment of a sentence another chunk holds in full.
             candidates.removeIf(c -> candidates.stream().anyMatch(o -> o != c
+                    && o.documentId().equals(c.documentId())
                     && o.fact().quote().length() > c.fact().quote().length()
                     && o.fact().quote().contains(c.fact().quote())));
             candidates.stream()
@@ -182,7 +189,7 @@ public class MockLanguageModel implements LanguageModel {
             Outcome o = assessCluster(other, asOf, constraints);
             // Secondary facts add context only when they are themselves settled.
             if (o.status() == ItemStatus.AGREED || o.status() == ItemStatus.RESOLVED_CONFLICT) {
-                supporting.add(o.supporting().get(0));
+                supporting.addAll(o.supporting());
                 conflicts.addAll(o.conflicts());
             }
         }
