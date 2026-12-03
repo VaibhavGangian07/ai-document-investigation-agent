@@ -19,7 +19,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # Metrics (investigation outcomes, graph node and LLM call timings) are readable by HR only.
+        include: health,info,metrics
 
 investigator:
   security:

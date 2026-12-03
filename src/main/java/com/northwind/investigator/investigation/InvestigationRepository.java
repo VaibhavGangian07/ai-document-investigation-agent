@@ -1,10 +1,15 @@
 package com.northwind.investigator.investigation;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
+
 public interface InvestigationRepository extends JpaRepository<Investigation, String> {
+
+    List<Investigation> findByUsernameOrderByCreatedAtDesc(String username, Pageable page);
 
     /**
      * Claims a paused investigation for resumption. Only one caller can succeed: the update applies

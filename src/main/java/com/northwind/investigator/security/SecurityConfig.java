@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole(Role.HR.name())
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/h2-console/**").hasRole(Role.HR.name())
                         .requestMatchers("/api/security-events/**").hasRole(Role.HR.name())

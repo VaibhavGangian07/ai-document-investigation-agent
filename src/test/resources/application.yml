@@ -7,6 +7,12 @@ spring:
       ddl-auto: create-drop
     open-in-view: false
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
 investigator:
   security:
     users:

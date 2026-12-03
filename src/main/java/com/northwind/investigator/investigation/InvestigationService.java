@@ -125,8 +125,13 @@ public class InvestigationService {
             throw new InvestigationConflictException("This investigation is no longer awaiting clarification.");
         }
 
-        InvestigationTrace trace = new InvestigationTrace(investigationId, recorder.lastSequence(investigationId),
-                recorder, json, clock);
+        InvestigationTrace trace;
+        try {
+            trace = new InvestigationTrace(investigationId, recorder.lastSequence(investigationId), recorder, json, clock);
+        } catch (RuntimeException e) {
+            // Claimed but not started: record the failure so the investigation is not left IN_PROGRESS.
+            throw failedBeforeRun(investigationId, e);
+        }
         RunContext run = new RunContext(caller, trace);
         int round = investigation.getClarificationRounds() + 1;
         return run(investigationId, trace, RESUME_PATH, () -> {
@@ -207,6 +212,22 @@ public class InvestigationService {
         }
         count(ProcessingState.ERROR, null);
         return new InvestigationFailedException(id, stage, code, recorded, failure);
+    }
+
+    private InvestigationFailedException failedBeforeRun(String id, RuntimeException failure) {
+        FailureCode code = FailureCode.of(failure);
+        log.error("Investigation {} failed before resuming with {}", id, code, failure);
+        boolean recorded = false;
+        try {
+            recorder.fail(id, null, code);
+            recorded = true;
+            deleteCheckpoints(id);
+        } catch (RuntimeException e) {
+            log.error("Could not record the failure of investigation {}", id, e);
+            failure.addSuppressed(e);
+        }
+        count(ProcessingState.ERROR, null);
+        return new InvestigationFailedException(id, null, code, recorded, failure);
     }
 
     private void deleteCheckpoints(String id) {
