@@ -38,7 +38,7 @@ class DocumentIngestionIntegrationTest {
                 .containsExactlyInAnyOrder("COMP-FRAMEWORK", "PROC-SEPARATION");
         assertThat(documents.findById("HB-V4")).get()
                 .satisfies(d -> assertThat(d.getSupersedes()).containsExactly("HB-V3"))
-                .satisfies(d -> assertThat(d.getChunkingSignature()).isEqualTo("size=200;overlap=20"));
+                .satisfies(d -> assertThat(d.getIndexSignature()).isEqualTo("size=200;overlap=20;embedding=all-MiniLM-L6-v2"));
     }
 
     @Test
@@ -78,7 +78,7 @@ class DocumentIngestionIntegrationTest {
         long before = chunks.count();
         IngestionReport report = ingestion.ingest(loader.readCollection(), 100, 0, false);
         assertThat(report.ingested()).isEqualTo(10);
-        assertThat(report.chunkingSignature()).isEqualTo("size=100;overlap=0");
+        assertThat(report.indexSignature()).isEqualTo("size=100;overlap=0;embedding=all-MiniLM-L6-v2");
         assertThat(chunks.count()).isEqualTo(report.chunks()).isGreaterThan(before);
         assertThat(chunks.findAll()).allSatisfy(c -> assertThat(c.getTokenCount()).isLessThanOrEqualTo(100));
     }

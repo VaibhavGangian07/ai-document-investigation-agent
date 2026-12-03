@@ -49,11 +49,16 @@ public class DocumentChunk {
     @Column(nullable = false)
     private String text;
 
+    /** L2-normalized embedding of {@link #text}, little-endian float32. */
+    @Lob
+    @Column(nullable = false)
+    private byte[] embedding;
+
     protected DocumentChunk() {
     }
 
     public DocumentChunk(Document document, int chunkIndex, int startOffset, int endOffset,
-                         int tokenCount, String sectionHeading, String text) {
+                         int tokenCount, String sectionHeading, String text, byte[] embedding) {
         this.id = idFor(document.getId(), chunkIndex);
         this.document = document;
         this.chunkIndex = chunkIndex;
@@ -62,6 +67,7 @@ public class DocumentChunk {
         this.tokenCount = tokenCount;
         this.sectionHeading = sectionHeading;
         this.text = text;
+        this.embedding = embedding;
     }
 
     public static String idFor(String documentId, int chunkIndex) {
@@ -76,4 +82,5 @@ public class DocumentChunk {
     public int getTokenCount() { return tokenCount; }
     public String getSectionHeading() { return sectionHeading; }
     public String getText() { return text; }
+    public byte[] getEmbedding() { return embedding; }
 }

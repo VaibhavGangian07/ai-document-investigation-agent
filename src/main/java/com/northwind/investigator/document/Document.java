@@ -76,9 +76,12 @@ public class Document {
     @Column(nullable = false, length = 64)
     private String contentHash;
 
-    /** Chunking parameters the stored chunks were produced with, e.g. {@code size=200;overlap=10}. */
-    @Column(nullable = false, length = 64)
-    private String chunkingSignature;
+    /**
+     * Parameters the stored chunks and embeddings were produced with,
+     * e.g. {@code size=200;overlap=20;embedding=all-MiniLM-L6-v2}.
+     */
+    @Column(nullable = false, length = 128)
+    private String indexSignature;
 
     @Column(nullable = false)
     private Instant ingestedAt;
@@ -125,8 +128,8 @@ public class Document {
     public String getContentHash() { return contentHash; }
     public void setContentHash(String contentHash) { this.contentHash = contentHash; }
 
-    public String getChunkingSignature() { return chunkingSignature; }
-    public void setChunkingSignature(String chunkingSignature) { this.chunkingSignature = chunkingSignature; }
+    public String getIndexSignature() { return indexSignature; }
+    public void setIndexSignature(String indexSignature) { this.indexSignature = indexSignature; }
 
     public Instant getIngestedAt() { return ingestedAt; }
     public void setIngestedAt(Instant ingestedAt) { this.ingestedAt = ingestedAt; }

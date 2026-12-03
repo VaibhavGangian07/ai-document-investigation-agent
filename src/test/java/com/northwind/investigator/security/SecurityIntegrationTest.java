@@ -24,6 +24,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -163,6 +164,13 @@ class SecurityIntegrationTest {
         mvc.perform(get("/api/security-events").param("limit", "0").with(HR))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    void evaluationEndpointsDoNotExistOutsideTheEvaluationProfile() throws Exception {
+        mvc.perform(post("/api/eval/retrieve").with(HR).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\": \"leave\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

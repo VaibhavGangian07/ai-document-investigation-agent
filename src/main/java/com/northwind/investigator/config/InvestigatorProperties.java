@@ -1,6 +1,8 @@
 package com.northwind.investigator.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -21,6 +23,7 @@ import java.time.Duration;
 public record InvestigatorProperties(
         @Valid @NotNull Documents documents,
         @Valid @NotNull Chunking chunking,
+        @Valid @NotNull Embedding embedding,
         @Valid @NotNull Retrieval retrieval,
         @Valid @NotNull Llm llm,
         @Valid @NotNull Query query) {
@@ -48,16 +51,30 @@ public record InvestigatorProperties(
     }
 
     /**
-     * @param vectorCandidates  candidates taken from vector search before fusion
-     * @param keywordCandidates candidates taken from keyword search before fusion
-     * @param rrfK              reciprocal rank fusion constant
-     * @param topK              chunks passed on to evidence extraction after fusion
+     * @param modelUri       location of the all-MiniLM-L6-v2 ONNX model (downloaded once, then cached)
+     * @param cacheDirectory local directory for the downloaded model
+     * @param maxInputTokens embedding input limit; the model supports at most 256 tokens
+     */
+    public record Embedding(
+            @NotBlank String modelUri,
+            @NotBlank String cacheDirectory,
+            @Min(16) @Max(256) int maxInputTokens) {
+    }
+
+    /**
+     * @param vectorCandidates    candidates taken from vector search before fusion
+     * @param keywordCandidates   candidates taken from keyword search before fusion
+     * @param rrfK                reciprocal rank fusion constant
+     * @param topK                chunks passed on to evidence extraction after fusion
+     * @param minVectorSimilarity cosine similarity below which a chunk is not a vector candidate;
+     *                            keyword candidates must match at least one query term
      */
     public record Retrieval(
             @Min(1) int vectorCandidates,
             @Min(1) int keywordCandidates,
             @Min(1) int rrfK,
-            @Min(1) int topK) {
+            @Min(1) int topK,
+            @DecimalMin("-1.0") @DecimalMax("1.0") double minVectorSimilarity) {
     }
 
     /**

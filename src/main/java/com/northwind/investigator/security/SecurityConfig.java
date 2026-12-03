@@ -45,6 +45,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/h2-console/**").hasRole(Role.HR.name())
                         .requestMatchers("/api/security-events/**").hasRole(Role.HR.name())
+                        .requestMatchers("/api/eval/**").hasRole(Role.HR.name())
                         .anyRequest().authenticated());
         return http.build();
     }

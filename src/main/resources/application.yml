@@ -37,11 +37,17 @@ investigator:
   chunking:
     size-tokens: 200
     overlap-percent: 10
+  embedding:
+    # all-MiniLM-L6-v2 (384 dimensions). Downloaded on first start (~90 MB), then cached locally.
+    model-uri: https://media.githubusercontent.com/media/spring-projects/spring-ai/refs/heads/main/models/spring-ai-transformers/src/main/resources/onnx/all-MiniLM-L6-v2/model.onnx
+    cache-directory: ./data/model-cache
+    max-input-tokens: 256
   retrieval:
     vector-candidates: 20
     keyword-candidates: 20
     rrf-k: 60
     top-k: 5
+    min-vector-similarity: 0.2
   llm:
     provider: mock
     timeout: 30s

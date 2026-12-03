@@ -1,0 +1,4 @@
+# Shadows the main evaluation profile config so tests never touch the file database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:investigator-eval-test;DB_CLOSE_DELAY=-1

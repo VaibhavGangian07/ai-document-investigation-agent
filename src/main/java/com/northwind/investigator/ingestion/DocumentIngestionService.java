@@ -4,8 +4,11 @@ import com.northwind.investigator.document.Document;
 import com.northwind.investigator.document.DocumentChunk;
 import com.northwind.investigator.document.DocumentChunkRepository;
 import com.northwind.investigator.document.DocumentRepository;
+import com.northwind.investigator.embedding.TextEmbedder;
+import com.northwind.investigator.embedding.Vectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,13 +42,18 @@ public class DocumentIngestionService {
     private final DocumentRepository documents;
     private final DocumentChunkRepository chunks;
     private final Chunker chunker;
+    private final TextEmbedder embedder;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public DocumentIngestionService(DocumentRepository documents, DocumentChunkRepository chunks,
-                                    Chunker chunker, Clock clock) {
+                                    Chunker chunker, TextEmbedder embedder,
+                                    ApplicationEventPublisher events, Clock clock) {
         this.documents = documents;
         this.chunks = chunks;
         this.chunker = chunker;
+        this.embedder = embedder;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -58,7 +66,7 @@ public class DocumentIngestionService {
     @Transactional
     public IngestionReport ingest(List<SourceDocument> sources, int sizeTokens, int overlapTokens, boolean force) {
         validateCollection(sources);
-        String signature = "size=%d;overlap=%d".formatted(sizeTokens, overlapTokens);
+        String signature = "size=%d;overlap=%d;embedding=%s".formatted(sizeTokens, overlapTokens, embedder.modelId());
         int ingested = 0;
         int skipped = 0;
         int chunkCount = 0;
@@ -67,7 +75,7 @@ public class DocumentIngestionService {
             String hash = hash(source);
             Document existing = documents.findById(source.id()).orElse(null);
             if (!force && existing != null && existing.getContentHash().equals(hash)
-                    && existing.getChunkingSignature().equals(signature)) {
+                    && existing.getIndexSignature().equals(signature)) {
                 skipped++;
                 chunkCount += (int) chunks.countByDocumentId(source.id());
                 continue;
@@ -98,6 +106,8 @@ public class DocumentIngestionService {
 
         IngestionReport report = new IngestionReport(sources.size(), ingested, skipped, removed, chunkCount, signature);
         log.info("Document ingestion finished: {}", report);
+        // Search indexes rebuild from the committed state (see ChunkIndex).
+        events.publishEvent(new CorpusChangedEvent(report));
         return report;
     }
 
@@ -108,9 +118,10 @@ public class DocumentIngestionService {
         int index = 0;
         for (Chunker.ChunkSpan span : chunker.chunk(content, sizeTokens, overlapTokens)) {
             Map.Entry<Integer, String> heading = headings.floorEntry(span.start());
+            String text = content.substring(span.start(), span.end());
             result.add(new DocumentChunk(document, index++, span.start(), span.end(), span.tokenCount(),
                     heading == null ? null : heading.getValue(),
-                    content.substring(span.start(), span.end())));
+                    text, Vectors.toBytes(embedder.embed(text))));
         }
         return result;
     }
@@ -136,7 +147,7 @@ public class DocumentIngestionService {
         document.setSourceName(source.sourceName());
         document.setContent(source.body());
         document.setContentHash(hash);
-        document.setChunkingSignature(signature);
+        document.setIndexSignature(signature);
         document.setIngestedAt(Instant.now(clock));
     }
 
@@ -168,6 +179,10 @@ public class DocumentIngestionService {
     }
 
     public record IngestionReport(int documents, int ingested, int skipped, int removed, int chunks,
-                                  String chunkingSignature) {
+                                  String indexSignature) {
+    }
+
+    /** Published after every ingestion run, whether or not anything changed. */
+    public record CorpusChangedEvent(IngestionReport report) {
     }
 }
